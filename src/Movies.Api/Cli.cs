@@ -11,10 +11,11 @@ namespace Movies.Api;
 ///   import (--file path.csv | --url https://…csv) [--replace] [--no-posters]
 ///   create-user &lt;username&gt; [--role Admin|Editor]     (password read from stdin / prompt)
 ///   fill-years [--dry-run]       release years (and matching covers) for titles without one, from TMDB
+///   fetch-photos                 store trimmed copies of CeX's release pictures we don't have yet
 /// </summary>
 public static class Cli
 {
-    public static bool IsCommand(string arg) => arg is "import" or "create-user" or "cex-add" or "fill-years";
+    public static bool IsCommand(string arg) => arg is "import" or "create-user" or "cex-add" or "fill-years" or "fetch-photos";
 
     public static async Task<int> RunAsync(IServiceProvider services, string[] args)
     {
@@ -28,6 +29,7 @@ public static class Cli
                 "create-user" => await CreateUserAsync(sp, args[1..]),
                 "cex-add" => await CexAddAsync(sp, args[1..]),
                 "fill-years" => await FillYearsAsync(sp, args[1..]),
+                "fetch-photos" => await FetchPhotosAsync(sp),
                 _ => 1,
             };
         }
@@ -36,6 +38,14 @@ public static class Cli
             Console.Error.WriteLine(ex.Message);
             return 1;
         }
+    }
+
+    /// <summary>fetch-photos: what the hourly CeX job does for pictures, now (the dev site doesn't run that job).</summary>
+    private static async Task<int> FetchPhotosAsync(IServiceProvider sp)
+    {
+        var done = await sp.GetRequiredService<ReleasePhotoService>().FillAsync(TimeSpan.FromMilliseconds(500));
+        Console.WriteLine($"{done} releases brought up to date{(ReleasePhotoService.Paused ? "; CeX's picture server refused, try again later" : "")}.");
+        return 0;
     }
 
     private static string? Option(string[] args, string name)

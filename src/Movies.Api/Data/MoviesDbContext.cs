@@ -13,6 +13,7 @@ public class MoviesDbContext(DbContextOptions<MoviesDbContext> options)
     public DbSet<PhysicalRelease> Releases => Set<PhysicalRelease>();
     public DbSet<TitleRelease> TitleReleases => Set<TitleRelease>();
     public DbSet<ReleaseCover> ReleaseCovers => Set<ReleaseCover>();
+    public DbSet<ReleasePhoto> ReleasePhotos => Set<ReleasePhoto>();
     public DbSet<Watch> Watches => Set<Watch>();
     public DbSet<YearGoal> YearGoals => Set<YearGoal>();
 
@@ -108,6 +109,7 @@ public class MoviesDbContext(DbContextOptions<MoviesDbContext> options)
             e.Property(r => r.CexSku).HasMaxLength(40);
             e.Property(r => r.CexBoxName).HasMaxLength(300);
             e.Property(r => r.ImageUrl).HasMaxLength(500);
+            e.Property(r => r.PhotoSource).HasMaxLength(500);
             e.HasIndex(r => r.CexSku);
         });
 
@@ -116,6 +118,13 @@ public class MoviesDbContext(DbContextOptions<MoviesDbContext> options)
             e.HasKey(c => c.ReleaseId);
             e.HasOne(c => c.Release).WithOne().HasForeignKey<ReleaseCover>(c => c.ReleaseId).OnDelete(DeleteBehavior.Cascade);
             e.Property(c => c.ContentType).HasMaxLength(40);
+        });
+
+        builder.Entity<ReleasePhoto>(e =>
+        {
+            e.HasKey(p => p.ReleaseId);
+            e.HasOne(p => p.Release).WithOne().HasForeignKey<ReleasePhoto>(p => p.ReleaseId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(p => p.ContentType).HasMaxLength(40);
         });
 
         builder.Entity<TitleRelease>(e =>

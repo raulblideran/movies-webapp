@@ -40,11 +40,11 @@
     const titlesOf = (r, ctx) =>
         r.titleIds.map((id) => ctx.titles().get(id)).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
 
-    // The picture a release shows: your own cover, else CeX's photo; without either (or when it won't load),
-    // its titles' posters.
-    const pictureOf = (r) => r.coverUrl ?? r.imageUrl ?? null;
-    // the art box's class: CeX's pack shots sit on white; your own covers on the poster background
-    const artClass = (r) => (r.coverUrl ? " has-cover" : r.imageUrl ? " has-photo" : "");
+    // The picture a release shows: your own cover, else CeX's photo (our trimmed copy once it's stored, CeX's own
+    // link until then); without either (or when it won't load), its titles' posters.
+    const pictureOf = (r) => r.coverUrl ?? r.photoUrl ?? null;
+    // the art box's class: CeX's pack shots and your own covers both sit in a frame of the theme's accent colours (css: .release-art)
+    const artClass = (r) => (r.coverUrl ? " has-cover" : r.photoUrl ? " has-photo" : "");
 
     function art(r, ctx, { large = false, photo = true } = {}) {
         const picture = pictureOf(r);
@@ -104,14 +104,13 @@
                 <div class="release-detail-art release-art${artClass(r)}${sold ? " is-sold" : ""}">${art(r, ctx, { large: true })}</div>
                 <div class="release-detail-info">
                     <div class="tags">
-                        ${Shelf.formatTag(r, { text: FORMATS[r.format], edition: false })}
-                        ${r.edition !== "Standard" ? Shelf.formatTag(r, { text: EDITIONS[r.edition] }) : ""}
+                        ${Shelf.releaseTags(r)}
                         ${ts.length ? "" : `<span class="tag tag-warn">No titles linked</span>`}
                     </div>
                     ${sold ? saleBanner(r) : ""}
                     <dl class="facts release-facts">
                         <dt>Paid</dt><dd>${r.pricePaid != null ? money(r.pricePaid) : "–"}${ts.length > 1 && r.pricePaid != null ? ` <span class="faint">(${money(r.pricePaid / ts.length)} a title)</span>` : ""}</dd>
-                        <dt>Bought from</dt><dd>${esc(PLACES[r.purchasedFrom] ?? r.purchasedFrom)}</dd>
+                        ${r.purchasedFrom === "Other" ? `<dt>Bought from</dt><dd>Somewhere else</dd>` : ""}
                         ${r.boughtOn ? `<dt>Bought</dt><dd>${esc(day(r.boughtOn))}</dd>` : ""}
                         ${r.cexBoxName ? `<dt>At CeX</dt><dd>${esc(r.cexBoxName)}</dd>` : ""}
                         <dt>Added</dt><dd>${esc(r.createdAt.slice(0, 10).split("-").reverse().join("/"))}</dd>
@@ -429,12 +428,12 @@
             const shown = shownNow();
             preview.className = `cover-preview release-art${artClass(shown)}`;
             preview.innerHTML = art(shown, ctx);
-            const fallback = r.imageUrl ? "CeX's picture" : "the titles' posters";
+            const fallback = r.photoUrl ? "CeX's picture" : "the titles' posters";
             status.textContent = problem || (
                 state.action === "set" ? "Your new picture: it's kept when you save."
-                : state.action === "remove" ? `Your picture goes when you save, and ${fallback} show${r.imageUrl ? "s" : ""} instead.`
+                : state.action === "remove" ? `Your picture goes when you save, and ${fallback} show${r.photoUrl ? "s" : ""} instead.`
                 : r.coverUrl ? "Your own picture."
-                : r.imageUrl ? "CeX's picture. Attach your own to show it instead."
+                : r.photoUrl ? "CeX's picture. Attach your own to show it instead."
                 : "No picture yet: the titles' posters show instead.");
             status.classList.toggle("status-bad", !!problem);
             d.$("[data-cover-remove]").classList.toggle("hidden", !(state.action === "keep" && r.coverUrl));
@@ -558,7 +557,7 @@
 
     function edit(r, presetTitleIds, ctx) {
         const isNew = !r;
-        r = r ?? { name: "", format: "BluRay", edition: "Standard", pricePaid: null, purchasedFrom: "Cex", boughtOn: null, notes: "", cexUrl: "", titleIds: presetTitleIds, soldVia: null };
+        r = r ?? { name: "", format: "BluRay", edition: "Standard", pricePaid: null, purchasedFrom: "Cex", boughtOn: null, notes: "", cexUrl: "", titleIds: presetTitleIds, soldVia: null, coverReprinted: false };
         const wasSold = isSold(r);
         const v = (x) => (x == null ? "" : esc(x));
         const options = (map, current) => Object.entries(map).map(([k, l]) => `<option value="${k}"${k === current ? " selected" : ""}>${esc(l)}</option>`).join("");
@@ -608,6 +607,7 @@
                 </div>
                 <div><span class="label">Titles on it</span><div data-titles></div></div>
                 <div><label class="label" for="rel-notes">Notes</label><textarea id="rel-notes" name="notes" rows="2" maxlength="2000" class="input">${v(r.notes)}</textarea></div>
+                <label class="check"><input type="checkbox" name="coverReprinted"${r.coverReprinted ? " checked" : ""}> Cover is a reprint <span class="faint">not the original print</span></label>
                 <fieldset class="sale-fields${wasSold ? " is-open" : ""}">
                     <legend class="sr-only">Traded in or sold</legend>
                     <label class="check sale-toggle"><input type="checkbox" name="sold"${wasSold ? " checked" : ""}> Traded in or sold <span class="faint">it stays here as history, off the shelf</span></label>
@@ -739,6 +739,7 @@
                 boughtOn,
                 cexUrl: form.cexUrl.value.trim() || null,
                 notes: form.notes.value,
+                coverReprinted: form.coverReprinted.checked,
                 titleIds: picker.get(),
                 // unticked: all of it goes (the server clears the rest without a channel too)
                 soldVia: sold ? form.soldVia.value : null,

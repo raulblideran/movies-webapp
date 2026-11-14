@@ -12,15 +12,31 @@
     const PLACES = { Cex: "CeX", Hmv: "HMV", Ebay: "eBay", Zavvi: "Zavvi", Amazon: "Amazon", ForbiddenPlanet: "Forbidden Planet", DoorwayToDorkness: "Doorway to Dorkness", Other: "Other" };
     // "4K Blu-ray Steelbook"; a standard edition is just the format
     const label = (r) => `${FORMATS[r.format] ?? r.format}${r.edition && r.edition !== "Standard" ? ` ${EDITIONS[r.edition] ?? r.edition}` : ""}`;
-    // Each format's colour: the theme's chart slot (0 = --chart-1), the same in the Stats charts. 4K gold, Blu-ray blue, DVD green.
+    // Each format's slot in the theme's chart colours (0 = --chart-1), used by the Stats charts. The chips below have
+    // fixed colours of their own instead, so none of them clash with the shops' colours.
     const FORMAT_SLOT = { UltraHdBluRay: 0, BluRay: 1, Dvd: 2 };
-    // A release's chip, coloured by its format; a steelbook has a sheen, a box set looks stacked (css: .tag-fmt).
-    // text: the label (default "4K Blu-ray Steelbook"); edition: false for a chip about the format alone.
-    function formatTag(r, { text = label(r), edition = true } = {}) {
+    // A release's bubbles (css: .tag-fmt, .tag-ed, .tag-shop): its format, its edition (none for a standard one) and
+    // where it was bought (none for Other), each in a colour of its own.
+    function formatTag(r) {
         const kind = { Dvd: "dvd", BluRay: "bluray", UltraHdBluRay: "uhd" }[r.format] ?? "other";
-        const ed = !edition ? "" : r.edition === "Steelbook" ? " tag-steelbook" : r.edition === "BoxSet" ? " tag-boxset" : "";
-        return `<span class="tag tag-fmt tag-${kind}${ed}">${esc(text)}</span>`;
+        return `<span class="tag tag-fmt tag-${kind}">${esc(FORMATS[r.format] ?? r.format)}</span>`;
     }
+    function editionTag(r) {
+        const kind = { Steelbook: "steelbook", BoxSet: "boxset" }[r.edition];
+        return kind ? `<span class="tag tag-ed tag-${kind}">${esc(EDITIONS[r.edition])}</span>` : "";
+    }
+    // eBay's chip spells it out in eBay's four colours
+    const EBAY = ["e", "b", "a", "y"].map((c, i) => `<span class="ebay-${i + 1}">${c}</span>`).join("");
+    function placeTag(r) {
+        if (!r.purchasedFrom || r.purchasedFrom === "Other" || !PLACES[r.purchasedFrom]) return "";
+        const kind = r.purchasedFrom.toLowerCase();
+        const text = r.purchasedFrom === "Ebay" ? `<span class="sr-only">eBay</span><span aria-hidden="true">${EBAY}</span>` : esc(PLACES[r.purchasedFrom]);
+        return `<span class="tag tag-shop tag-${kind}" title="Bought from ${esc(PLACES[r.purchasedFrom])}">${text}</span>`;
+    }
+    // A release's reprinted cover, when it has one
+    const reprintTag = (r) => (r.coverReprinted ? `<span class="tag tag-reprint" title="The cover is a reprint, not the original print">Reprinted cover</span>` : "");
+    // all of a release's bubbles
+    const releaseTags = (r) => formatTag(r) + editionTag(r) + placeTag(r) + reprintTag(r);
     // A title's part of what its releases cost (a box set's price is shared between its titles). Null when nothing has a price.
     const titleShare = (title) => {
         const priced = title.releases.filter((r) => r.pricePaid != null);
@@ -214,7 +230,7 @@
     }
 
     window.Shelf = {
-        FORMATS, EDITIONS, PLACES, CHANNELS, FORMAT_SLOT, label, formatTag, titleShare, money, esc, renderTable, viewToggle,
+        FORMATS, EDITIONS, PLACES, CHANNELS, FORMAT_SLOT, label, formatTag, editionTag, placeTag, reprintTag, releaseTags, titleShare, money, esc, renderTable, viewToggle,
         day, isSold, saleVerb, saleBadge, salePrice, saleLine, saleNet, signed, kept, nearestPoint, cexPause,
     };
 })();

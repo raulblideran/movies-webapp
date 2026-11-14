@@ -204,4 +204,28 @@ public class ReleasesApiTests : IClassFixture<TestApp>
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         Assert.Equal("DoorwayToDorkness", (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("purchasedFrom").GetString());
     }
+
+    [Fact]
+    public async Task A_reprinted_cover_is_kept_and_a_PUT_without_it_clears_it()
+    {
+        await _app.CreateUserAsync("reprinteditor", "correct-horse-battery", "Editor");
+        var client = await _app.SignedInWithMfaAsync("reprinteditor", "correct-horse-battery");
+        var title = await TitleAsync("Your Name");
+
+        var plain = await client.PostAsJsonAsync("/api/releases", new { name = "Plain", format = "BluRay", edition = "Standard" });
+        Assert.False((await plain.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("coverReprinted").GetBoolean()); // not given: original
+
+        var created = await client.PostAsJsonAsync("/api/releases",
+            new { name = "Your Name", format = "BluRay", edition = "Steelbook", coverReprinted = true, titleIds = new[] { title } });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+        Assert.True((await client.GetFromJsonAsync<JsonElement>($"/api/releases/{id}")).GetProperty("coverReprinted").GetBoolean());
+        // the title's own list of releases says so too
+        var onTitle = Assert.Single((await client.GetFromJsonAsync<JsonElement>($"/api/titles/{title}")).GetProperty("releases").EnumerateArray());
+        Assert.True(onTitle.GetProperty("coverReprinted").GetBoolean());
+
+        var edited = await client.PutAsJsonAsync($"/api/releases/{id}", new { name = "Your Name", format = "BluRay", edition = "Steelbook", titleIds = new[] { title } });
+        edited.EnsureSuccessStatusCode();
+        Assert.False((await edited.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("coverReprinted").GetBoolean());
+    }
 }

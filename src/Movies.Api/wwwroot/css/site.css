@@ -1283,35 +1283,89 @@ input[type="search"]::-webkit-search-cancel-button {
     --tag: var(--tag-physical);
 }
 
-/* A release's format (js/shelf.js formatTag): each format in its chart colour, mixed towards the text colour so it
-   reads in every theme (lighter on dark ones, darker on light ones). 4K gold, Blu-ray blue, DVD green, as in Stats. */
-.tag-fmt {
-    --tag: color-mix(in oklab, var(--fmt, var(--tag-physical)) 68%, var(--ink));
+/* A release's bubbles (js/shelf.js releaseTags): its format, its edition and the shop it came from, each in a
+   fixed colour of its own so no two look alike. Each colour is mixed towards the text colour so it reads in every
+   theme (lighter on dark ones, darker on light ones). */
+.tag-fmt,
+.tag-ed,
+.tag-shop {
+    --tag: color-mix(in oklab, var(--hue, var(--tag-physical)) 72%, var(--ink));
 }
-.tag-uhd {
-    --fmt: var(--chart-1);
-}
+
+/* format: Blu-ray blue, 4K black and white like a UHD case, DVD pink */
 .tag-bluray {
-    --fmt: var(--chart-2);
+    --hue: #0a6fd6;
+}
+.tag.tag-fmt.tag-uhd {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
 }
 .tag-dvd {
-    --fmt: var(--chart-3);
+    --hue: #d63384;
 }
-/* a steelbook: a metal sheen across the chip */
-.tag-fmt.tag-steelbook {
+
+/* edition: a steelbook is silver with a metal sheen, a box set cardboard with a second case stacked behind */
+.tag-steelbook {
+    --hue: #9aa3ad;
     border-color: var(--tag);
     background: linear-gradient(
         120deg,
-        color-mix(in srgb, var(--tag) 30%, transparent),
+        color-mix(in srgb, var(--tag) 34%, transparent),
         color-mix(in srgb, var(--tag) 6%, transparent) 45%,
-        color-mix(in srgb, var(--tag) 28%, transparent) 70%,
+        color-mix(in srgb, var(--tag) 30%, transparent) 70%,
         color-mix(in srgb, var(--tag) 10%, transparent)
     );
 }
-/* a box set: a second case stacked behind */
-.tag-fmt.tag-boxset {
+.tag-boxset {
+    --hue: #a8743a;
     box-shadow: 3px 3px 0 -1px var(--surface), 3px 3px 0 0 color-mix(in srgb, var(--tag) 60%, transparent);
     margin-right: 3px;
+}
+
+/* shop */
+.tag-amazon {
+    --hue: #ff9900;
+}
+.tag-cex {
+    --hue: #e3001b;
+}
+.tag-hmv {
+    --hue: #7b2fbe;
+}
+.tag-zavvi {
+    --hue: #3fbf3f;
+}
+.tag-forbiddenplanet {
+    --hue: #146b32;
+}
+/* Doorway to Dorkness: green, lettered and edged in purple */
+.tag.tag-shop.tag-doorwaytodorkness {
+    --tag: color-mix(in oklab, #9a4dff 50%, var(--ink));
+    background: color-mix(in srgb, #2e9e4f 45%, transparent);
+    border: 1.5px solid #9a4dff;
+}
+/* eBay: a plain chip, its letters in eBay's red, blue, yellow and green */
+.tag-ebay {
+    --hue: var(--ink-2);
+    letter-spacing: -0.02em;
+}
+.tag-ebay .ebay-1 {
+    color: color-mix(in oklab, #e53238 80%, var(--ink));
+}
+.tag-ebay .ebay-2 {
+    color: color-mix(in oklab, #0064d2 80%, var(--ink));
+}
+.tag-ebay .ebay-3 {
+    color: color-mix(in oklab, #f5af02 75%, var(--ink));
+}
+.tag-ebay .ebay-4 {
+    color: color-mix(in oklab, #86b817 80%, var(--ink));
+}
+
+/* a cover that's a reprint, not the original print */
+.tag-reprint {
+    border-style: dashed;
 }
 
 /* something to fix: a release with no titles linked */
@@ -4710,17 +4764,23 @@ a.tag-own:focus-visible {
     width: 100%;
 }
 
-/* CeX product photos are pack shots on white: show the whole box. Your own covers are framed the same way, so
-   they sit alongside CeX's. */
+/* CeX product photos and your own covers sit in a frame of the theme's two accent colours, blended diagonally and
+   toned a little towards the poster background so the cover stays the brightest thing on the card. On the cards
+   the picture is zoomed in to fill the frame inside that margin (most CeX photos are wider than 2:3, so a little
+   goes at the sides); the release popup shows the whole photo. */
 .release-art.has-photo,
 .release-art.has-cover {
-    background: #fff;
+    background: linear-gradient(
+        135deg,
+        color-mix(in oklab, var(--accent) 70%, var(--poster-bg)),
+        color-mix(in oklab, var(--accent-2) 70%, var(--poster-bg))
+    );
 }
 
 .release-art .release-photo {
     width: 100%;
     height: 100%;
-    object-fit: contain;
+    object-fit: cover;
     padding: 6%;
 }
 

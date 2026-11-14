@@ -350,6 +350,9 @@ namespace Movies.Api.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("CoverReprinted")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime?>("CoverUpdatedAt")
                         .HasColumnType("TEXT");
 
@@ -381,6 +384,13 @@ namespace Movies.Api.Data.Migrations
 
                     b.Property<string>("Payout")
                         .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PhotoSource")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("PhotoUpdatedAt")
                         .HasColumnType("TEXT");
 
                     b.Property<decimal?>("PricePaid")
@@ -433,6 +443,25 @@ namespace Movies.Api.Data.Migrations
                     b.HasKey("ReleaseId");
 
                     b.ToTable("ReleaseCovers");
+                });
+
+            modelBuilder.Entity("Movies.Api.Data.ReleasePhoto", b =>
+                {
+                    b.Property<int>("ReleaseId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("BLOB");
+
+                    b.HasKey("ReleaseId");
+
+                    b.ToTable("ReleasePhotos");
                 });
 
             modelBuilder.Entity("Movies.Api.Data.Title", b =>
@@ -702,6 +731,17 @@ namespace Movies.Api.Data.Migrations
                     b.HasOne("Movies.Api.Data.PhysicalRelease", "Release")
                         .WithOne()
                         .HasForeignKey("Movies.Api.Data.ReleaseCover", "ReleaseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Release");
+                });
+
+            modelBuilder.Entity("Movies.Api.Data.ReleasePhoto", b =>
+                {
+                    b.HasOne("Movies.Api.Data.PhysicalRelease", "Release")
+                        .WithOne()
+                        .HasForeignKey("Movies.Api.Data.ReleasePhoto", "ReleaseId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 

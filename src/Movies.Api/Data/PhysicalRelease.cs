@@ -58,6 +58,8 @@ public class PhysicalRelease : ITimestamped
     /// <summary>When it was bought, if known (releases imported from the sheet don't have it).</summary>
     public DateOnly? BoughtOn { get; set; }
     public string? Notes { get; set; }
+    /// <summary>The cover is a reprint rather than the original print.</summary>
+    public bool CoverReprinted { get; set; }
 
     // Traded in or sold: where (null = still on the shelf), when, for how much, and for a CeX trade-in, cash or voucher.
     public SaleChannel? SoldVia { get; set; }
@@ -82,6 +84,14 @@ public class PhysicalRelease : ITimestamped
     /// new one is never served from a cache.
     /// </summary>
     public DateTime? CoverUpdatedAt { get; set; }
+
+    /// <summary>
+    /// Our trimmed copy of CeX's picture (ReleasePhoto): PhotoSource is the ImageUrl it was made from, or checked
+    /// and found to be CeX's "no picture" placeholder; PhotoUpdatedAt is when the copy was stored (null without one),
+    /// and is part of its link. When ImageUrl moves on from PhotoSource, CeX's own link shows until it's fetched again.
+    /// </summary>
+    public string? PhotoSource { get; set; }
+    public DateTime? PhotoUpdatedAt { get; set; }
 
     public List<TitleRelease> TitleLinks { get; set; } = [];
 

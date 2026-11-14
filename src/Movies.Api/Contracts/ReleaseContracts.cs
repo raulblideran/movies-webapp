@@ -7,11 +7,11 @@ namespace Movies.Api.Contracts;
 public record ReleaseSummaryDto(
     int Id, string Name, ReleaseFormat Format, ReleaseEdition Edition, decimal? PricePaid, PurchasePlace PurchasedFrom,
     string? CexUrl, string? CexSku, int TitleCount,
-    DateOnly? BoughtOn, SaleChannel? SoldVia, DateOnly? SoldOn, decimal? SoldFor, TradeInPayout? Payout)
+    DateOnly? BoughtOn, SaleChannel? SoldVia, DateOnly? SoldOn, decimal? SoldFor, TradeInPayout? Payout, bool CoverReprinted)
 {
     public static ReleaseSummaryDto From(PhysicalRelease r) =>
         new(r.Id, r.Name, r.Format, r.Edition, r.PricePaid, r.PurchasedFrom, r.CexUrl, r.CexSku, r.TitleLinks.Count,
-            r.BoughtOn, r.SoldVia, r.SoldOn, r.SoldFor, r.Payout);
+            r.BoughtOn, r.SoldVia, r.SoldOn, r.SoldFor, r.Payout, r.CoverReprinted);
 }
 
 public record ReleaseDto(
@@ -35,15 +35,25 @@ public record ReleaseDto(
     decimal? SoldFor,
     TradeInPayout? Payout,
     // your own picture, shown instead of CeX's (ImageUrl); null without one
-    string? CoverUrl)
+    string? CoverUrl,
+    // the cover is a reprint rather than the original print
+    bool CoverReprinted,
+    // CeX's picture: our trimmed copy once it's stored, CeX's own link until then, null when CeX has none
+    string? PhotoUrl)
 {
     public static ReleaseDto From(PhysicalRelease r) => new(
         r.Id, r.Name, r.Format, r.Edition, r.PricePaid, r.PurchasedFrom, r.Notes, r.CexUrl, r.CexSku, r.CexBoxName, r.ImageUrl,
         r.TitleLinks.Select(l => l.TitleId).Order().ToList(), r.CreatedAt, r.UpdatedAt,
-        r.BoughtOn, r.SoldVia, r.SoldOn, r.SoldFor, r.Payout, CoverUrlOf(r));
+        r.BoughtOn, r.SoldVia, r.SoldOn, r.SoldFor, r.Payout, CoverUrlOf(r), r.CoverReprinted, PhotoUrlOf(r));
 
     public static string? CoverUrlOf(PhysicalRelease r) =>
         r.CoverUpdatedAt is { } t ? $"/api/releases/{r.Id}/cover?v={t.Ticks}" : null;
+
+    public static string? PhotoUrlOf(PhysicalRelease r) =>
+        r.ImageUrl is null ? null
+        : r.PhotoSource != r.ImageUrl ? r.ImageUrl // not fetched yet
+        : r.PhotoUpdatedAt is { } t ? $"/api/releases/{r.Id}/photo?v={t.Ticks}"
+        : null; // CeX has no picture for it
 }
 
 public record ReleaseUpsertRequest(
@@ -60,7 +70,8 @@ public record ReleaseUpsertRequest(
     SaleChannel? SoldVia = null,
     DateOnly? SoldOn = null,
     decimal? SoldFor = null,
-    TradeInPayout? Payout = null)
+    TradeInPayout? Payout = null,
+    bool CoverReprinted = false)
 {
     public Dictionary<string, string[]> Validate()
     {

@@ -126,6 +126,19 @@ builder.Services.AddHttpClient<CexClient>(c =>
     c.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; movies-webapp)");
 });
 
+// Our copies of CeX's pictures of releases (ReleasePhotoService). No redirects: CeX redirects a missing picture
+// to its placeholder, which is no picture.
+builder.Services.AddHttpClient<ReleasePhotoService>(c =>
+{
+    c.Timeout = TimeSpan.FromSeconds(15);
+    c.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; movies-webapp)");
+}).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+{
+    AllowAutoRedirect = false,
+    UseCookies = false,
+    AutomaticDecompression = System.Net.DecompressionMethods.All,
+});
+
 // Covers found on other sites (a link pasted in the release editor): public internet only, see CoverFetcher.
 builder.Services.AddHttpClient<CoverFetcher>(c =>
 {

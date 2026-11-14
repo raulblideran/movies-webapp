@@ -8,6 +8,7 @@
 #   ./dev.sh import <csv|url>     import titles from a CSV file (repo-relative) or published Google Sheet URL
 #   ./dev.sh create-user <name> [--role Admin|Editor]
 #   ./dev.sh fill-years [--dry-run]   release years (and matching covers) for titles without one, from TMDB
+#   ./dev.sh fetch-photos         store trimmed copies of CeX's release pictures we don't have yet
 #   ./dev.sh dotnet <args>        any dotnet command
 #   ./dev.sh rebuild              rebuild the dev image
 #   ./dev.sh down                 remove pod + containers (keeps volumes: DB and NuGet cache)
@@ -100,6 +101,7 @@ case "$cmd" in
         in_dev dotnet run --project src/Movies.Api -- import "${args[@]}" ;;
     create-user)  in_dev dotnet run --project src/Movies.Api -- create-user "$@" ;;
     fill-years)   in_dev dotnet run --project src/Movies.Api -- fill-years "$@" ;;
+    fetch-photos) in_dev dotnet run --project src/Movies.Api -- fetch-photos ;;
     dotnet)       in_dev dotnet "$@" ;;
     rebuild)      ensure_image --force ;;
     down)

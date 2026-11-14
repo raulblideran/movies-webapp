@@ -24,20 +24,24 @@ public static class ReleasesEndpoints
 
         var write = releases.MapGroup("").RequireAuthorization(Policies.Editor);
 
-        write.MapPost("/", async (ReleaseUpsertRequest req, MoviesDbContext db, CexClient cex, CancellationToken ct) =>
+        // A new or changed CeX link gets our trimmed copy of its picture straight away (best effort: the hourly
+        // CeX job fetches any it couldn't).
+        write.MapPost("/", async (ReleaseUpsertRequest req, MoviesDbContext db, CexClient cex, ReleasePhotoService photos, CancellationToken ct) =>
         {
             var r = new PhysicalRelease { Name = "" };
             if (await ApplyAsync(req, r, db, cex, ct) is { } problem) return problem;
             db.Releases.Add(r);
+            await photos.RefreshAsync(r, ct);
             await db.SaveChangesAsync(ct);
             return Results.Created($"/api/releases/{r.Id}", ReleaseDto.From(r));
         });
 
-        write.MapPut("/{id:int}", async (int id, ReleaseUpsertRequest req, MoviesDbContext db, CexClient cex, CancellationToken ct) =>
+        write.MapPut("/{id:int}", async (int id, ReleaseUpsertRequest req, MoviesDbContext db, CexClient cex, ReleasePhotoService photos, CancellationToken ct) =>
         {
             var r = await db.Releases.Include(x => x.TitleLinks).FirstOrDefaultAsync(x => x.Id == id, ct);
             if (r is null) return Results.NotFound();
             if (await ApplyAsync(req, r, db, cex, ct) is { } problem) return problem;
+            await photos.RefreshAsync(r, ct);
             await db.SaveChangesAsync(ct);
             return Results.Ok(ReleaseDto.From(r));
         });
@@ -57,6 +61,15 @@ public static class ReleasesEndpoints
             if (c is null) return Results.NotFound();
             ctx.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
             return Results.File(c.Data, c.ContentType);
+        });
+
+        // Our trimmed copy of CeX's picture (ReleasePhoto). Versioned like the cover (ReleaseDto.PhotoUrl).
+        releases.MapGet("/{id:int}/photo", async (int id, MoviesDbContext db, HttpContext ctx) =>
+        {
+            var p = await db.ReleasePhotos.AsNoTracking().FirstOrDefaultAsync(x => x.ReleaseId == id);
+            if (p is null) return Results.NotFound();
+            ctx.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+            return Results.File(p.Data, p.ContentType);
         });
 
         // The body is the picture itself: the release editor shrinks it to a JPEG first.
@@ -155,6 +168,7 @@ public static class ReleasesEndpoints
         r.PurchasedFrom = req.PurchasedFrom;
         r.Notes = string.IsNullOrWhiteSpace(req.Notes) ? null : req.Notes.Trim();
         r.BoughtOn = req.BoughtOn;
+        r.CoverReprinted = req.CoverReprinted;
 
         // Unticking "Traded in or sold" (no channel) clears the rest; cash or voucher is only a CeX thing.
         r.SoldVia = req.SoldVia;

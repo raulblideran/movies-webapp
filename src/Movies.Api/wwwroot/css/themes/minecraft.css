@@ -265,6 +265,12 @@
     box-shadow: none;
 }
 
+/* a release's cover already sits in a frame of the theme's colours: a plain black edge round it, as the panels have,
+   rather than the slot's light-and-dark bevel */
+[data-theme="minecraft"] .release-art {
+    border-color: #000;
+}
+
 [data-theme="minecraft"] .card:hover .card-poster,
 [data-theme="minecraft"] .product:hover .product-image {
     box-shadow: 0 0 0 3px #fff;

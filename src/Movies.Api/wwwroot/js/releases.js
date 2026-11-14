@@ -13,14 +13,14 @@
     let releases = [];
     let titles = new Map(); // id → title
     // status: on the shelf (the default), all, or traded in / sold; via: where the sold ones went
-    const filter = { q: "", status: "shelf", via: "all", titles: "all", format: "all", edition: "all", place: "all", sort: "name" };
+    const filter = { q: "", status: "shelf", via: "all", titles: "all", cover: "all", format: "all", edition: "all", place: "all", sort: "name" };
     // the sorts about sales: picking one while the page shows the shelf switches to what went
     const SALE_SORTS = ["sold-recent", "sale-best", "sale-worst"];
     const DEFAULTS = { ...filter };
     let tableSort = { key: "name", dir: "asc" };
     let shown = [];
 
-    // Search, filters, sort and grid/table live in the URL too (?q=&status=&via=&format=&edition=&place=&sort=&view=),
+    // Search, filters, sort and grid/table live in the URL too (?q=&status=&via=&titles=&cover=&format=&edition=&place=&sort=&view=),
     // so Back, a refresh or a shared link land on the same view.
     (function readUrl() {
         const p = new URLSearchParams(location.search);
@@ -34,6 +34,7 @@
         if (!["shelf", "all", "sold"].includes(filter.status)) filter.status = DEFAULTS.status;
         if (filter.via !== "all" && !(filter.via in CHANNELS)) filter.via = DEFAULTS.via;
         if (!["all", "none"].includes(filter.titles)) filter.titles = DEFAULTS.titles;
+        if (!["all", "reprint"].includes(filter.cover)) filter.cover = DEFAULTS.cover;
         if (["grid", "table"].includes(p.get("view")))
             try {
                 localStorage.setItem("view:releases", p.get("view"));
@@ -74,7 +75,7 @@
         titles = new Map(ts.map((t) => [t.id, Lists.normalise(t)])); // both lists: a disc can hold one you haven't seen
         TitleEditor.refreshReleases((id) => titles.get(id));
         for (const r of releases)
-            r._search = [r.name, r.cexBoxName, r.notes, label(r), PLACES[r.purchasedFrom], ...titlesOf(r).map((t) => t.name), ...(isSold(r) ? [saleBadge(r), CHANNELS[r.soldVia], "sold traded"] : [])]
+            r._search = [r.name, r.cexBoxName, r.notes, label(r), PLACES[r.purchasedFrom], ...titlesOf(r).map((t) => t.name), r.coverReprinted ? "reprint reprinted cover" : "", ...(isSold(r) ? [saleBadge(r), CHANNELS[r.soldVia], "sold traded"] : [])]
                 .filter(Boolean).join(" ").toLowerCase();
         hero();
         filters();
@@ -142,6 +143,11 @@
         group("titleFilters", orphans);
         if (!orphans) filter.titles = "all";
         chips("titleFilters", "titles", [["all", "Any titles"], ["none", `No titles linked (${orphans})`]]);
+        // reprinted covers: only offered once there are some
+        const reprints = releases.filter((r) => inStatus(r) && inVia(r) && r.coverReprinted).length;
+        group("coverFilters", reprints);
+        if (!reprints) filter.cover = "all";
+        chips("coverFilters", "cover", [["all", "Any cover"], ["reprint", `Reprinted (${reprints})`]]);
         // the other groups count within the status (and channel) chosen
         const count = (pred) => releases.filter((r) => inStatus(r) && inVia(r) && pred(r)).length;
         chips("formatFilters", "format", [["all", "All formats"], ...Object.entries(FORMATS).filter(([k]) => count((r) => r.format === k)).map(([k, l]) => [k, `${l} (${count((r) => r.format === k)})`])]);
@@ -271,7 +277,7 @@
 
     // The Filters button: shows the panel, and says how many filters are on ("Filters (2)"), as on the other pages.
     // "On the shelf" is the starting point, so only a different status counts.
-    const FILTER_DEFAULTS = { status: "shelf", via: "all", titles: "all", format: "all", edition: "all", place: "all" };
+    const FILTER_DEFAULTS = { status: "shelf", via: "all", titles: "all", cover: "all", format: "all", edition: "all", place: "all" };
     function updateFilterCount() {
         const active = Object.entries(FILTER_DEFAULTS).filter(([k, v]) => filter[k] !== v).length;
         document.getElementById("filterCount").textContent = active ? `(${active})` : "";
@@ -292,7 +298,7 @@
         updateFilterCount();
         const pool = releases.filter((r) => inStatus(r) && inVia(r));
         const list = pool
-            .filter((r) => (filter.titles === "all" || !r.titleIds.length) && (filter.format === "all" || r.format === filter.format) && (filter.edition === "all" || r.edition === filter.edition) && (filter.place === "all" || r.purchasedFrom === filter.place) && (!filter.q || r._search.includes(filter.q)))
+            .filter((r) => (filter.titles === "all" || !r.titleIds.length) && (filter.cover === "all" || r.coverReprinted) && (filter.format === "all" || r.format === filter.format) && (filter.edition === "all" || r.edition === filter.edition) && (filter.place === "all" || r.purchasedFrom === filter.place) && (!filter.q || r._search.includes(filter.q)))
             .sort(sorters[filter.sort]);
         document.getElementById("releaseCount").textContent = list.length === pool.length ? "" : `${list.length} of ${pool.length}`;
         const grid = document.getElementById("releasesGrid");
@@ -333,7 +339,7 @@
                     <div class="card-body">
                         <h3 class="card-title">${esc(r.name)}</h3>
                         <div class="tags">
-                            ${Shelf.formatTag(r)}
+                            ${Shelf.releaseTags(r)}
                             ${ts.length > 1 ? `<span class="tag">${ts.length} titles</span>` : ""}
                         </div>
                         <dl class="facts">
@@ -341,7 +347,7 @@
                             ${sold
                                 ? `${r.soldFor != null ? `<dt>Got</dt><dd class="sale-money">${money(r.soldFor)}${net != null ? ` <span class="${net >= 0 ? "is-up" : "is-down"}">${signed(net)}</span>` : ""}</dd>` : ""}
                                    <dt>${r.soldVia === "Cex" ? "Traded" : "Sold"}</dt><dd>${esc(day(r.soldOn))}</dd>`
-                                : r.purchasedFrom !== "Other" ? `<dt>From</dt><dd>${esc(PLACES[r.purchasedFrom])}</dd>` : ""}
+                                : ""}
                             ${ts.length > 1 ? `<dt class="sr-only">Titles</dt><dd class="wide">${esc(ts.map((t) => t.name).join(", "))}</dd>` : ""}
                         </dl>
                     </div>

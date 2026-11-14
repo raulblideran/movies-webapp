@@ -73,7 +73,10 @@ public class CexHistoryService(MoviesDbContext db, CexClient cex, ILogger<CexHis
     }
 }
 
-/// <summary>Checks hourly and takes the day's snapshot once (retrying items CeX didn't answer for).</summary>
+/// <summary>
+/// Checks hourly and takes the day's snapshot once (retrying items CeX didn't answer for), then stores copies of
+/// any CeX pictures we don't have yet.
+/// </summary>
 public class CexHistoryRefreshService(IServiceScopeFactory scopes, IConfiguration config, ILogger<CexHistoryRefreshService> logger)
     : BackgroundService
 {
@@ -88,6 +91,8 @@ public class CexHistoryRefreshService(IServiceScopeFactory scopes, IConfiguratio
             {
                 using var scope = scopes.CreateScope();
                 await scope.ServiceProvider.GetRequiredService<CexHistoryService>().SnapshotAsync(TimeSpan.FromSeconds(1), stoppingToken);
+                // then our copies of any CeX pictures that are new or changed
+                await scope.ServiceProvider.GetRequiredService<ReleasePhotoService>().FillAsync(TimeSpan.FromSeconds(1), stoppingToken);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
