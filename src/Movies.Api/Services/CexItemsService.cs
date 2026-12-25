@@ -33,8 +33,8 @@ public partial class CexItemsService(MoviesDbContext db, CexClient cex)
         var existing = await db.CexItems.FirstOrDefaultAsync(i => i.Sku == sku, ct);
         if (existing is not null) return new Duplicate(existing);
 
-        var details = await cex.GetAsync(sku, bypassCache: true, ct);
-        if (details is null) return new NotFound(sku);
+        var lookup = await cex.LookupAsync(sku, bypassCache: true, ct);
+        if (lookup is { Answered: true, Details: null }) return new NotFound(sku);
 
         var item = new CexItem
         {
@@ -43,7 +43,9 @@ public partial class CexItemsService(MoviesDbContext db, CexClient cex)
             Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim(),
             SortOrder = (await db.CexItems.MaxAsync(i => (int?)i.SortOrder, ct) ?? 0) + 1,
         };
-        Apply(item, details);
+        // CeX not answering the server (it blocks the VPS): track it anyway, and the next NUC sync fills in its
+        // name, picture and prices
+        if (lookup.Details is { } details) Apply(item, details, DateTime.UtcNow);
         db.CexItems.Add(item);
         await db.SaveChangesAsync(ct);
         return new Added(item);
@@ -54,12 +56,12 @@ public partial class CexItemsService(MoviesDbContext db, CexClient cex)
     {
         var details = await cex.GetAsync(item.Sku, bypassCache: true, ct);
         if (details is null) return false;
-        Apply(item, details);
+        Apply(item, details, DateTime.UtcNow);
         await db.SaveChangesAsync(ct);
         return true;
     }
 
-    private static void Apply(CexItem item, CexDetails d)
+    internal static void Apply(CexItem item, CexDetails d, DateTime refreshedAt)
     {
         item.Title = d.BoxName;
         item.Category = d.Category;
@@ -67,7 +69,7 @@ public partial class CexItemsService(MoviesDbContext db, CexClient cex)
         item.SellPrice = d.SellPrice;
         item.CashPrice = d.CashPrice;
         item.ExchangePrice = d.ExchangePrice;
-        item.RefreshedAt = DateTime.UtcNow;
+        item.RefreshedAt = refreshedAt;
     }
 
     [GeneratedRegex(@"[?&]id=([^&#\s]+)")]

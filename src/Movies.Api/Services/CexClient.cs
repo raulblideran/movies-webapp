@@ -27,7 +27,10 @@ public class CexOptions
 public record CexStore(int StoreId, string StoreName, double Latitude, double Longitude);
 
 /// <param name="DistanceMiles">In a straight line. CeX's "distance" is in miles (checked against the stores' coordinates).</param>
-public record CexStoreStock(string StoreName, int Quantity, double DistanceMiles);
+public record CexStoreStock(string StoreName, int Quantity, double DistanceMiles, int StoreId = 0);
+
+/// <summary>A details lookup: <see cref="Answered"/> is false when CeX didn't answer, so "unknown product" and "no answer" differ.</summary>
+public record CexLookup(bool Answered, CexDetails? Details);
 
 /// <summary>Server-side CeX lookups (replaces the browser CORS-proxy chain).</summary>
 public class CexClient(HttpClient http, IMemoryCache cache, Microsoft.Extensions.Options.IOptions<CexOptions> options, ILogger<CexClient> logger)
@@ -57,13 +60,26 @@ public class CexClient(HttpClient http, IMemoryCache cache, Microsoft.Extensions
     public Task<CexDetails?> GetAsync(string sku, CancellationToken ct = default) =>
         GetAsync(sku, bypassCache: false, ct);
 
-    public async Task<CexDetails?> GetAsync(string sku, bool bypassCache, CancellationToken ct = default)
+    public async Task<CexDetails?> GetAsync(string sku, bool bypassCache, CancellationToken ct = default) =>
+        (await LookupAsync(sku, bypassCache, ct)).Details;
+
+    public async Task<CexLookup> LookupAsync(string sku, bool bypassCache, CancellationToken ct = default)
     {
         var key = $"cex:detail:{sku}";
-        if (!bypassCache && cache.TryGetValue<CexDetails>(key, out var cached)) return cached;
+        if (!bypassCache && cache.TryGetValue<CexDetails>(key, out var cached)) return new(true, cached);
 
-        var data = await GetDataAsync($"v3/boxes/{Uri.EscapeDataString(sku)}/detail", ct);
-        if (data is not { } d || !d.TryGetProperty("boxDetails", out var boxes) || boxes.GetArrayLength() == 0)
+        var response = await GetResponseAsync($"v3/boxes/{Uri.EscapeDataString(sku)}/detail", ct);
+        if (response is not { } r) return new(false, null);
+        var details = ParseDetails(sku, r);
+        if (details is not null) cache.Set(key, details, DetailsCacheFor);
+        return new(true, details);
+    }
+
+    /// <summary>A product's details from CeX's answer (its "response" object), or null when CeX doesn't know it.</summary>
+    public static CexDetails? ParseDetails(string sku, JsonElement response)
+    {
+        if (!response.TryGetProperty("data", out var d) || d.ValueKind != JsonValueKind.Object
+            || !d.TryGetProperty("boxDetails", out var boxes) || boxes.ValueKind != JsonValueKind.Array || boxes.GetArrayLength() == 0)
             return null;
 
         var b = boxes[0];
@@ -71,14 +87,12 @@ public class CexClient(HttpClient http, IMemoryCache cache, Microsoft.Extensions
         if (b.TryGetProperty("imageUrls", out var images) && images.ValueKind == JsonValueKind.Object)
             image = Str(images, "large") ?? Str(images, "medium");
 
-        var details = new CexDetails(
+        return new CexDetails(
             sku,
             Str(b, "boxName") ?? sku,
             Dec(b, "sellPrice"), Dec(b, "cashPrice"), Dec(b, "exchangePrice"),
             Str(b, "categoryFriendlyName") ?? Str(b, "categoryName"),
             image);
-        cache.Set(key, details, DetailsCacheFor);
-        return details;
     }
 
     /// <summary>All CeX stores, alphabetically.</summary>
@@ -87,17 +101,24 @@ public class CexClient(HttpClient http, IMemoryCache cache, Microsoft.Extensions
         const string key = "cex:stores";
         if (cache.TryGetValue<List<CexStore>>(key, out var cached)) return cached;
 
-        var data = await GetDataAsync("v3/stores", ct);
-        if (data is not { } d || !d.TryGetProperty("stores", out var arr)) return null;
+        var response = await GetResponseAsync("v3/stores", ct);
+        if (response is not { } r || ParseStores(r) is not { } stores) return null;
+        cache.Set(key, stores, StoresCacheFor);
+        return stores;
+    }
 
-        var stores = arr.EnumerateArray()
+    /// <summary>The store list from CeX's answer, alphabetically, or null when it has none.</summary>
+    public static List<CexStore>? ParseStores(JsonElement response)
+    {
+        if (!response.TryGetProperty("data", out var d) || d.ValueKind != JsonValueKind.Object
+            || !d.TryGetProperty("stores", out var arr) || arr.ValueKind != JsonValueKind.Array)
+            return null;
+        return arr.EnumerateArray()
             .Select(s => new CexStore(
                 (int)Dec(s, "storeId"), Str(s, "storeName") ?? "", Dbl(s, "latitude"), Dbl(s, "longitude")))
             .Where(s => s.StoreName.Length > 0)
             .OrderBy(s => s.StoreName, StringComparer.OrdinalIgnoreCase)
             .ToList();
-        cache.Set(key, stores, StoresCacheFor);
-        return stores;
     }
 
     /// <summary>Stores with the item in stock, nearest first. Empty when it's out of stock everywhere; null on failure.</summary>
@@ -111,25 +132,23 @@ public class CexClient(HttpClient http, IMemoryCache cache, Microsoft.Extensions
         var response = await GetResponseAsync(url, ct);
         if (response is not { } r) return null;
 
-        var stock = new List<CexStoreStock>();
-        // CeX answers data: null when nothing is in stock.
-        if (r.TryGetProperty("data", out var d) && d.ValueKind == JsonValueKind.Object
-            && d.TryGetProperty("nearestStores", out var arr) && arr.ValueKind == JsonValueKind.Array)
-        {
-            stock = arr.EnumerateArray()
-                .Select(s => new CexStoreStock(Str(s, "storeName") ?? "", (int)Dec(s, "quantityOnHand"), Dbl(s, "distance")))
-                .Where(s => s.StoreName.Length > 0)
-                .OrderBy(s => s.DistanceMiles)
-                .ToList();
-        }
+        var stock = ParseStock(r);
         cache.Set(key, stock, StockCacheFor);
         return stock;
     }
 
-    private async Task<JsonElement?> GetDataAsync(string url, CancellationToken ct)
+    /// <summary>Stores with stock from CeX's nearest-stores answer, nearest first (CeX lists at most 10).</summary>
+    public static List<CexStoreStock> ParseStock(JsonElement response)
     {
-        var response = await GetResponseAsync(url, ct);
-        return response is { } r && r.TryGetProperty("data", out var d) && d.ValueKind == JsonValueKind.Object ? d : null;
+        // CeX answers data: null when nothing is in stock.
+        if (!response.TryGetProperty("data", out var d) || d.ValueKind != JsonValueKind.Object
+            || !d.TryGetProperty("nearestStores", out var arr) || arr.ValueKind != JsonValueKind.Array)
+            return [];
+        return arr.EnumerateArray()
+            .Select(s => new CexStoreStock(Str(s, "storeName") ?? "", (int)Dec(s, "quantityOnHand"), Dbl(s, "distance"), (int)Dec(s, "storeId")))
+            .Where(s => s.StoreName.Length > 0)
+            .OrderBy(s => s.DistanceMiles)
+            .ToList();
     }
 
     private async Task<JsonElement?> GetResponseAsync(string url, CancellationToken ct)

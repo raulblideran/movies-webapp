@@ -22,29 +22,32 @@ public static class CexTrackerEndpoints
 {
     public static void MapCexTrackerEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/cex/stores", async (CexClient cex, CancellationToken ct) =>
-            await cex.GetStoresAsync(ct) is { } stores ? Results.Ok(stores) : Results.Problem("CeX is not responding.", statusCode: 502))
-            .RequireRateLimiting("cex");
+        // When CeX won't answer the server (its firewall blocks the VPS), these fall back to what the NUC's
+        // cex-sync.py last loaded (CexImportService), dated by an X-Cex-As-Of header.
+        app.MapGet("/api/cex/stores", async (HttpContext http, CexClient cex, CexImportService imported, CancellationToken ct) =>
+        {
+            if (await cex.GetStoresAsync(ct) is { } stores) return Results.Ok(stores);
+            if (await imported.StoresAsync(ct) is not { } last) return Results.Problem("CeX is not responding.", statusCode: 502);
+            SetAsOf(http, last.FetchedAt);
+            return Results.Ok(last.Stores);
+        }).RequireRateLimiting("cex");
 
-        app.MapGet("/api/cex/{sku}/stores", async (string sku, double lat, double lon, CexClient cex, CancellationToken ct) =>
+        app.MapGet("/api/cex/{sku}/stores", async (string sku, double lat, double lon, HttpContext http, CexClient cex,
+            CexImportService imported, CancellationToken ct) =>
         {
             if (CexItemsService.ExtractSku(sku) != sku || lat is < -90 or > 90 || lon is < -180 or > 180)
                 return Results.BadRequest();
-            return await cex.GetNearestStockAsync(sku, lat, lon, ct) is { } stock
-                ? Results.Ok(stock)
-                : Results.Problem("CeX is not responding.", statusCode: 502);
+            return await StockAsync(http, sku, lat, lon, cex, imported, ct);
         }).RequireRateLimiting("cex");
 
         // The same, measured from the signed-in user's home address. The coordinates stay on the server.
         app.MapGet("/api/cex/{sku}/stores/home", async (string sku, ClaimsPrincipal principal, UserManager<AppUser> users,
-            CexClient cex, CancellationToken ct) =>
+            HttpContext http, CexClient cex, CexImportService imported, CancellationToken ct) =>
         {
             if (CexItemsService.ExtractSku(sku) != sku) return Results.BadRequest();
             if (await users.GetUserAsync(principal) is not { Latitude: { } lat, Longitude: { } lon })
                 return Results.Problem("Add your address on your account first.", statusCode: 404);
-            return await cex.GetNearestStockAsync(sku, lat, lon, ct) is { } stock
-                ? Results.Ok(stock)
-                : Results.Problem("CeX is not responding.", statusCode: 502);
+            return await StockAsync(http, sku, lat, lon, cex, imported, ct);
         }).RequireAuthorization(Policies.SignedIn).RequireRateLimiting("cex");
 
         // Daily price history of the collection's own CeX products (see CexHistoryService), oldest first.
@@ -118,4 +121,16 @@ public static class CexTrackerEndpoints
         write.MapDelete("/{id:int}", async (int id, MoviesDbContext db) =>
             await db.CexItems.Where(i => i.Id == id).ExecuteDeleteAsync() == 0 ? Results.NotFound() : Results.NoContent());
     }
+
+    private static async Task<IResult> StockAsync(HttpContext http, string sku, double lat, double lon, CexClient cex,
+        CexImportService imported, CancellationToken ct)
+    {
+        if (await cex.GetNearestStockAsync(sku, lat, lon, ct) is { } stock) return Results.Ok(stock);
+        if (await imported.StockNearAsync(sku, lat, lon, ct) is not { } last) return Results.Problem("CeX is not responding.", statusCode: 502);
+        SetAsOf(http, last.FetchedAt);
+        return Results.Ok(last.Stores);
+    }
+
+    private static void SetAsOf(HttpContext http, DateTime fetchedAt) =>
+        http.Response.Headers["X-Cex-As-Of"] = fetchedAt.ToString("O", System.Globalization.CultureInfo.InvariantCulture);
 }

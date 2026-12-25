@@ -17,6 +17,7 @@
     let sortByDistance = false;
     let items = [];
     const stock = new Map(); // item id -> array of stores (empty = none in stock), null = lookup failed
+    const stockAsOf = new Map(); // item id -> Date, when the stock is from the last NUC sync rather than CeX just now
     let canEdit = false;
 
     const grid = document.getElementById("grid");
@@ -178,13 +179,21 @@
             while (queue.length && run === generation) {
                 const item = queue.shift();
                 let stores;
+                let asOf = null;
                 try {
-                    stores = await getJson(`/api/cex/${encodeURIComponent(item.sku)}/stores${from}`);
+                    // CeX blocks the server, so stock usually comes from the last NUC sync (X-Cex-As-Of)
+                    const resp = await fetch(`/api/cex/${encodeURIComponent(item.sku)}/stores${from}`);
+                    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                    stores = await resp.json();
+                    const header = resp.headers.get("X-Cex-As-Of");
+                    if (header) asOf = new Date(header);
                 } catch {
                     stores = null;
                 }
                 if (run !== generation) return;
                 stock.set(item.id, stores);
+                if (asOf) stockAsOf.set(item.id, asOf);
+                else stockAsOf.delete(item.id);
                 updateStock(item);
                 renderStats();
             }
@@ -197,7 +206,11 @@
         if (!stock.has(item.id)) return `<div class="stock stock-wait pulse">Checking stock…</div>`;
         const stores = stock.get(item.id);
         if (stores === null) return `<div class="stock stock-wait">Stock unavailable right now</div>`;
-        if (stores.length === 0) return `<div class="stock stock-none">Not in stock anywhere</div>`;
+        const asOf = stockAsOf.get(item.id);
+        const asOfHtml = asOf
+            ? `<div class="stock-as-of" title="CeX isn't answering the site; this is from the last check">as of ${esc(formatAsOf(asOf))}</div>`
+            : "";
+        if (stores.length === 0) return `<div class="stock stock-none">Not in stock anywhere${asOfHtml}</div>`;
 
         const nearest = stores[0];
         const isSelected = !useHome && selectedStore && nearest.storeName === selectedStore.storeName;
@@ -206,6 +219,7 @@
                 <div style="min-width:0">
                     <div class="stock-store${isSelected ? " is-home" : ""}">${esc(nearest.storeName)}</div>
                     <div class="stock-meta">${nearest.distanceMiles.toFixed(1)} mi, ${nearest.quantity} in stock</div>
+                    ${asOfHtml}
                 </div>
                 ${
                     stores.length > 1
@@ -213,6 +227,14 @@
                         : ""
                 }
             </div>`;
+    }
+
+    // "25 Dec, 18:00", or just "18:00" for today, in UK time
+    function formatAsOf(date) {
+        const opts = { timeZone: "Europe/London" };
+        const day = (d) => d.toLocaleDateString("en-GB", { ...opts, day: "numeric", month: "short" });
+        const time = date.toLocaleTimeString("en-GB", { ...opts, hour: "2-digit", minute: "2-digit" });
+        return day(date) === day(new Date()) ? time : `${day(date)}, ${time}`;
     }
 
     function renderStats() {
@@ -365,7 +387,9 @@
             loadStock([item]);
             form.reset();
             status.className = "track-status is-ok";
-            status.textContent = `Now tracking ${item.title}, £${item.sellPrice}`;
+            status.textContent = item.title
+                ? `Now tracking ${item.title}, £${item.sellPrice}`
+                : `Now tracking product ${item.sku}. CeX isn't answering the site, so its name and price arrive with the next CeX sync.`;
         } catch (e) {
             status.className = "track-status is-error";
             status.textContent = e.message;

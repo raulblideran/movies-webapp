@@ -10,6 +10,7 @@ public class MoviesDbContext(DbContextOptions<MoviesDbContext> options)
     public DbSet<Title> Titles => Set<Title>();
     public DbSet<CexItem> CexItems => Set<CexItem>();
     public DbSet<CexPriceSnapshot> CexPriceSnapshots => Set<CexPriceSnapshot>();
+    public DbSet<CexSyncedData> CexSyncedData => Set<CexSyncedData>();
     public DbSet<PhysicalRelease> Releases => Set<PhysicalRelease>();
     public DbSet<TitleRelease> TitleReleases => Set<TitleRelease>();
     public DbSet<ReleaseCover> ReleaseCovers => Set<ReleaseCover>();
@@ -79,6 +80,14 @@ public class MoviesDbContext(DbContextOptions<MoviesDbContext> options)
             e.Property(c => c.CashPrice).HasPrecision(10, 2);
             e.Property(c => c.ExchangePrice).HasPrecision(10, 2);
             e.HasIndex(c => c.Sku).IsUnique();
+        });
+
+        builder.Entity<CexSyncedData>(e =>
+        {
+            e.HasKey(d => d.Key);
+            e.Property(d => d.Key).HasMaxLength(100);
+            e.Property(d => d.Sku).HasMaxLength(40);
+            e.HasIndex(d => d.Sku);
         });
 
         builder.Entity<CexPriceSnapshot>(e =>

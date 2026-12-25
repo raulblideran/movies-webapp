@@ -30,6 +30,35 @@ Locally, CeX calls go through the `cex-proxy-movies-dev` proxy on Deno Deploy an
 (`appsettings.Development.json`), so your home connection never calls CeX's API directly. CeX blocks
 addresses that call it a lot, and it blocks a whole home IPv6 range at once.
 
+### CeX tracker data from the NUC (`cex-sync.py`)
+
+Since 18 Dec 2026 CeX's firewall answers "Sorry, you have been blocked" to the VPS and to the Deno relays. It still
+answers a home connection, as long as the client names itself honestly (`Mozilla/5.0 (compatible; movies-webapp)`;
+CeX refuses generic bot user agents such as Python's default). So the stock tracker's data comes from raul-nuc:
+
+```bash
+ssh raul-nuc /mnt/media/scripts/cex-sync.py            # over Tailscale, from anywhere
+```
+
+1. `ssh movies-vps plan`: the tracker's items, and home (rounded to about 1 km).
+2. It fetches CeX's store list and asks which stores to check stock around, besides home. Tab completes, and a name
+   that matches several stores (e.g. "Leeds") gives a numbered list. `--store NAME` and `--no-ask` skip the questions.
+3. For each item it fetches the details and the stock near each place, one CeX call a second. It stops at CeX's first
+   refusal and keeps what it has.
+4. `ssh movies-vps import`: names, pictures and prices go onto the tracker's items. Stores and stock are kept for the
+   page (table `CexSyncedData`; stock rows go after 30 days, or when the item stops being tracked).
+
+Only the tracker is synced, not the releases' prices or price history.
+
+When CeX won't answer the server, `/api/cex/stores` and `/api/cex/{sku}/stores` serve the last import with an
+`X-Cex-As-Of` header, and the page shows "as of …". Stock is re-measured from wherever you look from, within 25 miles of
+a place that was checked; further away it's "Stock unavailable". If CeX lets the server back in, live answers win again.
+
+The source is `deploy/nuc/cex-sync.py`; copy it to the NUC's `/mnt/media/scripts` after changing it. The NUC's key
+(`~/.ssh/movies-cex` there, host `movies-vps` in its `~/.ssh/config`) may only run `deploy/movies-cex-sync`, which
+offers `plan` and `import` through the app's CLI (`cex-plan`, `cex-import`) in a throwaway container with no network.
+`./deploy/vps.sh cex-key "<public key>"` installs it.
+
 ## dev.sh
 
 | Command | |
@@ -149,6 +178,7 @@ Day to day, from this repo (the server address is in `deploy/secrets/host`):
 ./deploy/vps.sh update                         # pull the latest GHCR image right now
 ./deploy/vps.sh backup                         # back up and download to ./backups/
 ./deploy/vps.sh cex-add <link> [<link> …]      # track CeX products (or paste links on /cex when signed in)
+./deploy/vps.sh cex-key "<public key>"         # let the NUC's cex-sync.py key load CeX data, and nothing else
 ./deploy/vps.sh fill-years [--dry-run]         # release years (and matching covers) for titles without one
 ./deploy/vps.sh install                        # re-apply config after editing deploy/ or deploy/secrets/
 ./deploy/vps.sh restore <backup.db>            # roll the live DB back to a backup

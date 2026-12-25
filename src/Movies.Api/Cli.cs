@@ -12,10 +12,13 @@ namespace Movies.Api;
 ///   create-user &lt;username&gt; [--role Admin|Editor]     (password read from stdin / prompt)
 ///   fill-years [--dry-run]       release years (and matching covers) for titles without one, from TMDB
 ///   fetch-photos                 store trimmed copies of CeX's release pictures we don't have yet
+///   cex-plan                     JSON: the tracker's items and home, for the NUC's cex-sync.py
+///   cex-import                   load CeX data fetched by cex-sync.py (JSON on stdin)
 /// </summary>
 public static class Cli
 {
-    public static bool IsCommand(string arg) => arg is "import" or "create-user" or "cex-add" or "fill-years" or "fetch-photos";
+    public static bool IsCommand(string arg) => arg is "import" or "create-user" or "cex-add" or "fill-years" or "fetch-photos"
+        or "cex-plan" or "cex-import";
 
     public static async Task<int> RunAsync(IServiceProvider services, string[] args)
     {
@@ -30,6 +33,8 @@ public static class Cli
                 "cex-add" => await CexAddAsync(sp, args[1..]),
                 "fill-years" => await FillYearsAsync(sp, args[1..]),
                 "fetch-photos" => await FetchPhotosAsync(sp),
+                "cex-plan" => await CexPlanAsync(sp),
+                "cex-import" => await CexImportAsync(sp),
                 _ => 1,
             };
         }
@@ -45,6 +50,46 @@ public static class Cli
     {
         var done = await sp.GetRequiredService<ReleasePhotoService>().FillAsync(TimeSpan.FromMilliseconds(500));
         Console.WriteLine($"{done} releases brought up to date{(ReleasePhotoService.Paused ? "; CeX's picture server refused, try again later" : "")}.");
+        return 0;
+    }
+
+    /// <summary>cex-plan: what the NUC's cex-sync.py should fetch from CeX, as JSON on stdout.</summary>
+    private static async Task<int> CexPlanAsync(IServiceProvider sp)
+    {
+        var plan = await sp.GetRequiredService<CexImportService>().PlanAsync();
+        Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(plan, System.Text.Json.JsonSerializerOptions.Web));
+        return 0;
+    }
+
+    /// <summary>cex-import: CeX data fetched by cex-sync.py (see CexImportPayload), as JSON on stdin.</summary>
+    private static async Task<int> CexImportAsync(IServiceProvider sp)
+    {
+        const int maxBytes = 10 * 1024 * 1024;
+        using var stdin = Console.OpenStandardInput();
+        using var buffer = new MemoryStream();
+        var chunk = new byte[81920];
+        int read;
+        while ((read = await stdin.ReadAsync(chunk)) > 0)
+        {
+            if (buffer.Length + read > maxBytes) throw new CliException("cex-import: more than 10 MB on stdin.");
+            buffer.Write(chunk, 0, read);
+        }
+        buffer.Position = 0;
+
+        CexImportPayload? payload;
+        try
+        {
+            payload = await System.Text.Json.JsonSerializer.DeserializeAsync<CexImportPayload>(buffer, System.Text.Json.JsonSerializerOptions.Web);
+        }
+        catch (System.Text.Json.JsonException ex)
+        {
+            throw new CliException($"cex-import: that isn't the JSON cex-sync.py sends ({ex.Message}).");
+        }
+        if (payload is null) throw new CliException("cex-import: nothing on stdin.");
+
+        var r = await sp.GetRequiredService<CexImportService>().ImportAsync(payload);
+        Console.WriteLine($"Updated {r.Updated} items' prices, stock near {r.StockPlaces} item-places, {r.Stores} stores"
+            + (r.Pruned > 0 ? $"; dropped {r.Pruned} old stock rows." : "."));
         return 0;
     }
 

@@ -119,6 +119,7 @@ builder.Services.AddScoped<CexItemsService>();
 builder.Services.AddHostedService<CexRefreshService>();
 builder.Services.AddScoped<CexHistoryService>();
 builder.Services.AddHostedService<CexHistoryRefreshService>();
+builder.Services.AddScoped<CexImportService>();
 builder.Services.AddHttpClient<CexClient>(c =>
 {
     c.BaseAddress = new Uri("https://wss2.cex.uk.webuy.io/");
@@ -161,6 +162,11 @@ builder.Services.AddHttpClient<PostcodeClient>(c =>
 
 builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+
+// CLI runs: logs go to stderr, so commands that print JSON (cex-plan) keep stdout clean.
+if (args.Length > 0 && Cli.IsCommand(args[0]))
+    builder.Services.Configure<Microsoft.Extensions.Logging.Console.ConsoleLoggerOptions>(o =>
+        o.LogToStandardErrorThreshold = LogLevel.Trace);
 
 var app = builder.Build();
 

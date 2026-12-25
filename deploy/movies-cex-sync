@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# The only thing the NUC's cex-sync key may run (installed by ./deploy/vps.sh cex-key as its forced command).
+# It asks for the tracker's plan or loads CeX data, through the app's own CLI in a throwaway container with no
+# network and only the data volume, the same way ./deploy/vps.sh cex-add works.
+#   ssh movies-vps plan            the tracker's items and home, as JSON
+#   ssh movies-vps import < x.json  load what cex-sync.py fetched
+set -euo pipefail
+case "${SSH_ORIGINAL_COMMAND:-}" in
+    plan)   cmd=cex-plan ;;
+    import) cmd=cex-import ;;
+    *)      echo "This key can only run: plan | import (JSON on stdin)" >&2; exit 2 ;;
+esac
+uid="$(id -u movies)"
+cd /
+exec sudo -n -u movies XDG_RUNTIME_DIR="/run/user/$uid" podman run --rm -i --read-only --network none \
+    -v movies-data:/data ghcr.io/raulblideran/movies-webapp:latest "$cmd"

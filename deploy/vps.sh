@@ -9,6 +9,7 @@
 #   ./deploy/vps.sh delete-user <name>
 #   ./deploy/vps.sh import <local.csv> [--replace]
 #   ./deploy/vps.sh cex-add <cex-link> [<cex-link> …]   track CeX products on /cex
+#   ./deploy/vps.sh cex-key "<public key>"           let the NUC's cex-sync.py key load CeX data (and nothing else)
 #   ./deploy/vps.sh fill-years [--dry-run]               release years (and matching covers) for titles without one
 #   ./deploy/vps.sh backup           run a backup now and download the newest one to ./backups/
 #   ./deploy/vps.sh ssh
@@ -85,6 +86,17 @@ case "$cmd" in
         ;;
     cex-add)
         ssh "$HOST" "cd / && sudo -u movies XDG_RUNTIME_DIR=/run/user/\$(id -u movies) podman run --rm --read-only -v movies-data:/data --env-file /home/movies/.config/movies/app.env $IMAGE cex-add $(printf '%q ' "$@")"
+        ;;
+    cex-key)
+        # The NUC's cex-sync.py key: it may only run deploy/movies-cex-sync (plan / import), nothing else.
+        key="${1:?usage: vps.sh cex-key \"ssh-ed25519 AAAA… comment\"}"
+        [[ "$key" =~ ^ssh-(ed25519|rsa)\ [A-Za-z0-9+/=]+ ]] || { echo "That doesn't look like an SSH public key." >&2; exit 1; }
+        scp -q "$DIR/movies-cex-sync" "$HOST:/tmp/movies-cex-sync"
+        ssh "$HOST" "sudo install -m 0755 -o root -g root /tmp/movies-cex-sync /usr/local/bin/movies-cex-sync && rm /tmp/movies-cex-sync"
+        body="$(awk '{print $1" "$2}' <<<"$key")"
+        line="restrict,command=\"/usr/local/bin/movies-cex-sync\" $body nuc-cex-sync"
+        ssh "$HOST" "grep -qF '$body' ~/.ssh/authorized_keys || echo '$line' >> ~/.ssh/authorized_keys"
+        echo "Installed: that key can only run 'plan' and 'import'."
         ;;
     fill-years)
         ssh "$HOST" "cd / && sudo -u movies XDG_RUNTIME_DIR=/run/user/\$(id -u movies) podman run --rm --read-only -v movies-data:/data --env-file /home/movies/.config/movies/app.env $IMAGE fill-years $(printf '%q ' "$@")"
