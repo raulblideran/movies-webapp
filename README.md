@@ -37,8 +37,13 @@ answers a home connection, as long as the client names itself honestly (`Mozilla
 CeX refuses generic bot user agents such as Python's default). So the stock tracker's data comes from raul-nuc:
 
 ```bash
-ssh raul-nuc /mnt/media/scripts/cex-sync.py            # over Tailscale, from anywhere
+cexupdate                                  # logged in to the NUC (over Tailscale, from anywhere)
+ssh -t raul-nuc .local/bin/cexupdate       # the same in one go
 ```
+
+`cexupdate` is `~/.local/bin/cexupdate` on the NUC, a wrapper that runs `python3 /mnt/media/scripts/cex-sync.py "$@"`,
+so options pass through (`cexupdate --store Leeds`). Going through `python3` means re-copying the script through the
+share, which drops its execute bit, doesn't break the command.
 
 1. `ssh movies-vps plan`: the tracker's items, and home (rounded to about 1 km).
 2. It fetches CeX's store list and asks which stores to check stock around, besides home. Tab completes, and a name
@@ -54,7 +59,7 @@ When CeX won't answer the server, `/api/cex/stores` and `/api/cex/{sku}/stores` 
 `X-Cex-As-Of` header, and the page shows "as of …". Stock is re-measured from wherever you look from, within 25 miles of
 a place that was checked; further away it's "Stock unavailable". If CeX lets the server back in, live answers win again.
 
-The source is `deploy/nuc/cex-sync.py`; copy it to the NUC's `/mnt/media/scripts` after changing it. The NUC's key
+The source is `deploy/nuc/cex-sync.py`; copy it to the NUC's `/mnt/media/scripts` after changing it (nothing else needed). The NUC's key
 (`~/.ssh/movies-cex` there, host `movies-vps` in its `~/.ssh/config`) may only run `deploy/movies-cex-sync`, which
 offers `plan` and `import` through the app's CLI (`cex-plan`, `cex-import`) in a throwaway container with no network.
 `./deploy/vps.sh cex-key "<public key>"` installs it.

@@ -2,9 +2,11 @@
 """Fetch CeX data for the movies site's stock tracker and load it into the live DB.
 
 CeX's firewall blocks the VPS (since Dec 2026) but answers a home connection, so this runs on raul-nuc
-(/mnt/media/scripts). Run it by hand, from anywhere over Tailscale:
+(/mnt/media/scripts). Run it by hand, from anywhere over Tailscale: logged in to the NUC, type
 
-    ssh raul-nuc /mnt/media/scripts/cex-sync.py
+    cexupdate                                  (~/.local/bin/cexupdate, a wrapper around this script)
+
+or in one go from elsewhere: ssh -t raul-nuc .local/bin/cexupdate
 
 What it does:
   1. asks the VPS which items are on the tracker, and where home is   (ssh movies-vps plan)
