@@ -9,16 +9,16 @@ CeX's firewall blocks the VPS (since Dec 2026) but answers a home connection, so
 or in one go from elsewhere: ssh -t raul-nuc .local/bin/cexupdate
 
 What it does:
-  1. asks the VPS which items are on the tracker, and where home is   (ssh movies-vps plan)
-  2. fetches CeX's store list, then lets you add stores to check stock around (Tab completes)
-  3. fetches each item's details and its stock near home and each chosen store, one CeX call a second
+  1. asks the VPS which items are on the tracker                     (ssh movies-vps plan)
+  2. fetches CeX's store list (for the stores' coordinates)
+  3. for each item, two CeX calls a second apart: its details (name, picture, prices) and every store that has
+     it (CeX's nearest-stores call with count=, which lists all of them wherever it's asked from)
   4. loads it all into the live DB                                    (ssh movies-vps import)
+The site then measures distances from whichever store or home you look from.
 
-Options:
-  --store NAME   also check stock around this CeX store (repeatable; part of the name is enough if it's unique)
-  --no-ask       don't ask for stores (also when not run in a terminal)
-  --plan-file F  read the plan from a file instead of the VPS (testing)
-  --save F       write what would be loaded to a file instead of loading it (testing)
+Options (testing):
+  --plan-file F  read the plan from a file instead of the VPS
+  --save F       write what would be loaded to a file instead of loading it
 
 Setup: an SSH key ~/.ssh/movies-cex, authorised on the VPS only for this job (./deploy/vps.sh cex-key),
 and a "movies-vps" host in ~/.ssh/config. Python's standard library only.
@@ -39,7 +39,9 @@ CEX = "https://wss2.cex.uk.webuy.io/"
 USER_AGENT = "Mozilla/5.0 (compatible; movies-webapp)"
 SSH_HOST = "movies-vps"
 PAUSE = 1.0  # seconds between CeX calls: be gentle with CeX
-DEFAULT_STORE = "Doncaster"  # used only when no account has a home address
+# CeX's stock call needs a point, but with count= it lists every store that has the item, so any point does.
+ANY_POINT = "latitude=53.52&longitude=-1.13"
+ALL_STORES = 1000  # more than CeX has (391 in Dec 2026)
 
 
 class Refused(Exception):
@@ -50,7 +52,7 @@ def cex(path):
     """CeX's "response" object for an API path, None when it fails. Raises Refused on 403/429."""
     request = urllib.request.Request(CEX + path, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
     try:
-        with urllib.request.urlopen(request, timeout=15) as r:
+        with urllib.request.urlopen(request, timeout=20) as r:
             return json.load(r).get("response")
     except urllib.error.HTTPError as e:
         if e.code in (403, 429):
@@ -72,79 +74,14 @@ def ssh(command, data=None):
     return result.stdout
 
 
-def store_list(response):
-    data = (response or {}).get("data") or {}
-    stores = [s for s in data.get("stores") or [] if s.get("storeName")]
-    return sorted(stores, key=lambda s: s["storeName"].lower())
-
-
-def find_stores(stores, text):
-    """Exact name (any case) first, else every store whose name contains the text."""
-    text = text.strip().lower()
-    exact = [s for s in stores if s["storeName"].lower() == text]
-    return exact or [s for s in stores if text in s["storeName"].lower()]
-
-
-def pick_stores(stores, chosen):
-    """Asks for stores to add, with Tab completion. Returns the stores chosen."""
-    try:
-        import readline
-
-        names = [s["storeName"] for s in stores]
-
-        def complete(text, state):
-            matches = [n for n in names if text.lower() in n.lower()]
-            return matches[state] if state < len(matches) else None
-
-        readline.set_completer_delims("")
-        readline.set_completer(complete)
-        readline.parse_and_bind("tab: complete")
-        readline.parse_and_bind("set completion-ignore-case on")
-        readline.parse_and_bind("set show-all-if-ambiguous on")
-    except ImportError:
-        pass
-
-    while True:
-        try:
-            text = input("Add a store (Tab completes, Enter to finish): ").strip()
-        except EOFError:
-            print()
-            return chosen
-        if not text:
-            return chosen
-        matches = find_stores(stores, text)
-        if not matches:
-            print(f"  No CeX store matches \"{text}\".")
-            continue
-        if len(matches) > 1:
-            for i, s in enumerate(matches[:30], 1):
-                print(f"  {i:>2}. {s['storeName']}")
-            if len(matches) > 30:
-                print(f"  … and {len(matches) - 30} more: type more of the name")
-            answer = input("  Number(s), e.g. 1 or 1,3 (Enter to skip): ").strip()
-            picked = []
-            for part in answer.replace(" ", "").split(","):
-                if part.isdigit() and 1 <= int(part) <= min(len(matches), 30):
-                    picked.append(matches[int(part) - 1])
-            matches = picked
-        for s in matches:
-            if s not in chosen:
-                chosen.append(s)
-                print(f"  + {s['storeName']}")
-
-
-def nearest_line(stock):
+def in_stock(stock):
+    """How many stores have it, from CeX's answer (quantities are 1, 2, 3 or "4+")."""
     data = (stock or {}).get("data") or {}
-    nearest = sorted(data.get("nearestStores") or [], key=lambda s: float(s.get("distance") or 0))
-    if not nearest:
-        return "not in stock"
-    return f"nearest {nearest[0].get('storeName')}, {float(nearest[0].get('distance') or 0):.0f} mi"
+    return sum(1 for s in data.get("nearestStores") or [] if str(s.get("quantityOnHand") or "0").rstrip("+") not in ("", "0"))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--store", action="append", default=[], help="also check stock around this CeX store")
-    parser.add_argument("--no-ask", action="store_true", help="don't ask for stores")
     parser.add_argument("--plan-file", help="read the plan from a file instead of the VPS (testing)")
     parser.add_argument("--save", help="write the data to a file instead of loading it (testing)")
     args = parser.parse_args()
@@ -155,32 +92,15 @@ def main():
     else:
         plan = json.loads(ssh("plan"))
     items = plan.get("items") or []
-    homes = plan.get("homes") or []
     print(f"{len(items)} items on the tracker.")
     if not items:
         return 0
 
     refused = None
     try:
-        stores_response = cex("v3/stores")
+        stores = cex("v3/stores")
     except Refused as e:
         sys.exit(f"{e}. Nothing was loaded; try again later.")
-    stores = store_list(stores_response)
-
-    # where to check stock: home, plus any stores chosen
-    places = [("Home", h["latitude"], h["longitude"]) for h in homes]
-    chosen = []
-    for name in args.store:
-        matches = find_stores(stores, name)
-        if len(matches) != 1:
-            sys.exit(f"--store {name!r} matches {len(matches)} CeX stores; give more of the name.")
-        chosen.append(matches[0])
-    if not places and not chosen:
-        chosen += find_stores(stores, DEFAULT_STORE)[:1]
-    print("Checking stock near: " + ", ".join([p[0] for p in places] + [s["storeName"] for s in chosen]))
-    if not args.no_ask and sys.stdin.isatty() and stores:
-        chosen = pick_stores(stores, chosen)
-    places += [(s["storeName"], s["latitude"], s["longitude"]) for s in chosen]
 
     fetched = []
     try:
@@ -189,24 +109,25 @@ def main():
             quoted = urllib.parse.quote(sku, safe="")
             time.sleep(PAUSE)
             detail = cex(f"v3/boxes/{quoted}/detail")
-            entry = {"sku": sku, "detail": detail, "stock": []}
+            entry = {"sku": sku, "detail": detail, "allStock": None}
             fetched.append(entry)
-            for _, lat, lon in places:
-                time.sleep(PAUSE)
-                stock = cex(f"v3/boxes/{quoted}/neareststores?latitude={lat}&longitude={lon}")
-                if stock is not None:
-                    entry["stock"].append({"latitude": lat, "longitude": lon, "response": stock})
+            time.sleep(PAUSE)
+            entry["allStock"] = cex(f"v3/boxes/{quoted}/neareststores?{ANY_POINT}&count={ALL_STORES}")
 
             box = (((detail or {}).get("data") or {}).get("boxDetails") or [{}])[0]
             name = box.get("boxName") or item.get("title") or sku
             price = f"£{box['sellPrice']:g}" if isinstance(box.get("sellPrice"), (int, float)) else "no price"
-            where = nearest_line(entry["stock"][0]["response"]) if entry["stock"] else "no stock data"
+            if entry["allStock"] is None:
+                where = "no stock data"
+            else:
+                count = in_stock(entry["allStock"])
+                where = "not in stock anywhere" if count == 0 else f"in {count} store{'s' if count != 1 else ''}"
             print(f"[{n}/{len(items)}] {name}: {price}, {where}")
     except Refused as e:
         refused = e
         print(f"{e}; loading what was fetched so far.", file=sys.stderr)
 
-    payload = json.dumps({"stores": stores_response, "items": fetched})
+    payload = json.dumps({"stores": stores, "items": fetched})
     if args.save:
         with open(args.save, "w") as f:
             f.write(payload)

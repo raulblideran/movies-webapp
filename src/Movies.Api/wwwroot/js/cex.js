@@ -1,12 +1,15 @@
 // CeX stock tracker: tracked items come from /api/cex-items, stock per store from /api/cex/{sku}/stores.
-// Distances are from a chosen store, or from home: the signed-in user's address (set under Account),
-// whose coordinates never reach the browser (/api/cex/{sku}/stores/home).
+// Distances are from a chosen store, from where you are ("Use my location": the browser asks first, and the position
+// is rounded to about a kilometre), or from home: the signed-in user's address (set under Account), whose coordinates
+// never reach the browser (/api/cex/{sku}/stores/home).
 // Signed-in editors can paste a link to track it, and edit/refresh/delete cards. Needs auth.js.
 
 (function () {
     const esc = Auth.esc;
     const DEFAULT_LOCATION = { storeName: "Doncaster", latitude: 53.52228, longitude: -1.13534 };
     const PREF_KEY = "cexStorePreference";
+    const HERE_ID = "here"; // the "store" standing for the device's position
+    const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
 
     let allStores = [];
     let selectedStore = null;
@@ -41,8 +44,9 @@
         setTimeout(() => overlay.classList.add("hidden"), 300);
     }
 
-    // { type: "home" } or { type: "store", storeId, overHome }. overHome: the store was picked while home was on offer,
-    // so it wins over home next time too. A store picked before there was an address doesn't.
+    // { type: "home" }, { type: "here" } (where the device is; the position itself isn't kept) or
+    // { type: "store", storeId, overHome }. overHome: the store was picked while home was on offer, so it wins over home
+    // next time too. A store picked before there was an address doesn't.
     function loadPreference() {
         try {
             return JSON.parse(localStorage.getItem(PREF_KEY) ?? "null");
@@ -62,7 +66,7 @@
     // Where distances are measured from, by preference: home when there's an address, unless a store was picked over it.
     function preferredChoice() {
         const pref = loadPreference();
-        if (home && !(pref?.type === "store" && pref.overHome)) return "home";
+        if (home && !((pref?.type === "store" && pref.overHome) || pref?.type === "here")) return "home";
         return (
             allStores.find((s) => pref?.type === "store" && s.storeId === pref.storeId) ??
             allStores.find((s) => s.storeName === DEFAULT_LOCATION.storeName) ??
@@ -75,10 +79,105 @@
         useHome = choice === "home";
         if (!useHome) selectedStore = choice;
         document.getElementById("storeSearch").value = locationLabel();
+        const hereBtn = document.getElementById("hereBtn");
+        const isHere = !useHome && selectedStore?.storeId === HERE_ID;
+        hereBtn.setAttribute("aria-pressed", String(isHere));
+        hereBtn.classList.toggle("btn-primary", isHere);
+        renderHereNote(isHere ? selectedStore : null);
         generation++;
         stock.clear();
         render();
         loadStock(items);
+    }
+
+    // ---------- where you are ----------
+
+    // Asks the browser where the device is (it asks you the first time). Rounded to about a kilometre: plenty for
+    // "nearest store", and no more precise than that leaves the browser.
+    function locate() {
+        return new Promise((resolve, reject) => {
+            if (!navigator.geolocation) return reject(new Error("this browser can't share its location"));
+            navigator.geolocation.getCurrentPosition(
+                (p) =>
+                    resolve({
+                        storeId: HERE_ID,
+                        storeName: "My location",
+                        latitude: Math.round(p.coords.latitude * 100) / 100,
+                        longitude: Math.round(p.coords.longitude * 100) / 100,
+                        accuracyKm: p.coords.accuracy / 1000,
+                    }),
+                (e) =>
+                    reject(
+                        new Error(
+                            e.code === e.PERMISSION_DENIED
+                                ? "location access is blocked for this site (allow it in the browser's site settings)"
+                                : "the browser couldn't work out where you are",
+                        ),
+                    ),
+                { enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60 * 1000 },
+            );
+        });
+    }
+
+    // The store nearest a point (straight line), to say where the browser put you.
+    function nearestStore(lat, lon) {
+        const rad = Math.PI / 180;
+        const miles = (s) => {
+            const a =
+                Math.sin(((s.latitude - lat) * rad) / 2) ** 2 +
+                Math.cos(lat * rad) * Math.cos(s.latitude * rad) * Math.sin(((s.longitude - lon) * rad) / 2) ** 2;
+            return 7917.6 * Math.asin(Math.sqrt(a));
+        };
+        let best = null;
+        for (const s of allStores) if (best === null || miles(s) < miles(best)) best = s;
+        return best;
+    }
+
+    // Says where the browser put you. Computers without GPS are placed by their internet address, which can be a
+    // city away (UK broadband often shows up as London), so a rough fix says so.
+    function renderHereNote(here) {
+        const el = document.getElementById("hereNote");
+        el.classList.toggle("hidden", !here);
+        if (!here) return;
+        const near = nearestStore(here.latitude, here.longitude);
+        const miles = here.accuracyKm / 1.609;
+        const rough = miles > 3;
+        el.classList.toggle("is-rough", rough);
+        el.innerHTML =
+            `Your browser places you ${near ? `near <strong>${esc(near.storeName)}</strong>` : "here"}` +
+            (Number.isFinite(miles) ? `, give or take ${miles < 1 ? "under a mile" : `${Math.round(miles)} miles`}` : "") +
+            "." +
+            (rough
+                ? " That's a guess from your internet connection (computers without GPS are placed that way, often in the wrong city)." +
+                  " If it's wrong, pick your store or Home above; on a phone it's accurate."
+                : "");
+    }
+
+    async function useMyLocation() {
+        const btn = document.getElementById("hereBtn");
+        btn.disabled = true;
+        btn.textContent = "Locating…";
+        try {
+            select(await locate());
+        } catch (e) {
+            Auth.showError(`Couldn't use your location: ${e.message}`);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "Use my location";
+        }
+    }
+
+    // A saved "here" choice: use it again only if the browser already allows it, so there's never a surprise prompt.
+    async function restoreHere() {
+        if (loadPreference()?.type !== "here" || !navigator.geolocation) return;
+        try {
+            const state = (await navigator.permissions?.query({ name: "geolocation" }))?.state;
+            if (state !== "granted") return;
+            const here = await locate();
+            if (loadPreference()?.type === "here") applyChoice(here); // unless something else was picked meanwhile
+        } catch {
+            // no position: the store or home it started with stays
+        }
     }
 
     // ---------- store picker ----------
@@ -105,7 +204,13 @@
 
     function select(choice) {
         setDropdown(false);
-        savePreference(choice === "home" ? { type: "home" } : { type: "store", storeId: choice.storeId, overHome: !!home });
+        savePreference(
+            choice === "home"
+                ? { type: "home" }
+                : choice.storeId === HERE_ID
+                  ? { type: "here" }
+                  : { type: "store", storeId: choice.storeId, overHome: !!home },
+        );
         applyChoice(choice);
     }
 
@@ -208,7 +313,7 @@
         if (stores === null) return `<div class="stock stock-wait">Stock unavailable right now</div>`;
         const asOf = stockAsOf.get(item.id);
         const asOfHtml = asOf
-            ? `<div class="stock-as-of" title="CeX isn't answering the site; this is from the last check">as of ${esc(formatAsOf(asOf))}</div>`
+            ? `<div class="stock-as-of${isStale(asOf) ? " is-stale" : ""}" title="CeX isn't answering the site; this is from the last check">as of ${esc(formatAsOf(asOf))}</div>`
             : "";
         if (stores.length === 0) return `<div class="stock stock-none">Not in stock anywhere${asOfHtml}</div>`;
 
@@ -218,7 +323,7 @@
             <div class="stock">
                 <div style="min-width:0">
                     <div class="stock-store${isSelected ? " is-home" : ""}">${esc(nearest.storeName)}</div>
-                    <div class="stock-meta">${nearest.distanceMiles.toFixed(1)} mi, ${nearest.quantity} in stock</div>
+                    <div class="stock-meta">${nearest.distanceMiles.toFixed(1)} mi, ${quantityText(nearest)} in stock</div>
                     ${asOfHtml}
                 </div>
                 ${
@@ -229,6 +334,32 @@
             </div>`;
     }
 
+    const isStale = (date) => Date.now() - date.getTime() > STALE_AFTER_MS;
+
+    // "30 hours ago", "3 days ago"
+    function ago(date) {
+        const hours = Math.floor((Date.now() - date.getTime()) / 3_600_000);
+        return hours < 48 ? `${hours} hours ago` : `${Math.floor(hours / 24)} days ago`;
+    }
+
+    // Red banner when the newest CeX data on the page is over a day old (it comes from cexupdate on the NUC).
+    function renderStaleWarning() {
+        const el = document.getElementById("staleWarning");
+        const dates = [...stockAsOf.values()];
+        for (const item of items) if (item.refreshedAt) dates.push(new Date(item.refreshedAt));
+        const live = items.some((i) => stock.get(i.id) && !stockAsOf.has(i.id)); // CeX answered the server itself
+        const newest = dates.length ? new Date(Math.max(...dates.map((d) => d.getTime()))) : null;
+        const stale = !live && newest && isStale(newest);
+        el.classList.toggle("hidden", !stale);
+        if (!stale) return;
+        el.innerHTML =
+            `<strong>CeX data is out of date.</strong> Prices and stock are from ${esc(formatAsOf(newest))}, ${esc(ago(newest))}.` +
+            (canEdit ? ` Run <code>cexupdate</code> on the NUC to refresh them.` : "");
+    }
+
+    // CeX says "4+" for four or more
+    const quantityText = (s) => `${s.quantity}${s.atLeast ? "+" : ""}`;
+
     // "25 Dec, 18:00", or just "18:00" for today, in UK time
     function formatAsOf(date) {
         const opts = { timeZone: "Europe/London" };
@@ -238,6 +369,7 @@
     }
 
     function renderStats() {
+        renderStaleWarning();
         const el = document.getElementById("stats");
         if (!el) return;
         const checked = items.filter((i) => stock.has(i.id));
@@ -263,14 +395,14 @@
     function showStoresModal(title, stores) {
         const overlay = document.getElementById("modalOverlay");
         document.getElementById("modalTitle").textContent = title;
-        const locationName = useHome ? "home" : location_().storeName;
+        const locationName = useHome ? "home" : location_().storeId === HERE_ID ? "you" : location_().storeName;
         document.getElementById("modalBody").innerHTML = stores
             .map((s) => {
                 const isSelected = !useHome && selectedStore && s.storeName === selectedStore.storeName;
                 return `
                 <div class="store-row">
                     <strong class="${isSelected ? "is-home" : ""}">${esc(s.storeName)}</strong>
-                    <span><span class="status-on">${s.quantity} in stock</span>, ${s.distanceMiles.toFixed(1)} mi from ${esc(locationName)}</span>
+                    <span><span class="status-on">${quantityText(s)} in stock</span>, ${s.distanceMiles.toFixed(1)} mi from ${esc(locationName)}</span>
                 </div>`;
             })
             .join("");
@@ -491,6 +623,8 @@
         home = next;
         if (!started || (!changed && !prefer)) return;
         if (prefer && home) savePreference({ type: "home" });
+        // measuring from where you are stays that way when the address arrives or changes
+        if (!prefer && loadPreference()?.type === "here" && !useHome && selectedStore?.storeId === HERE_ID) return;
         const choice = preferredChoice();
         if (choice === "home" ? !useHome || changed : useHome || choice !== selectedStore) applyChoice(choice);
     }
@@ -507,6 +641,8 @@
     document.addEventListener("home-changed", (e) => setHome(e.detail, { prefer: true }));
 
     // ---------- start ----------
+
+    document.getElementById("hereBtn").addEventListener("click", useMyLocation);
 
     document.getElementById("sortBtn").addEventListener("click", (e) => {
         sortByDistance = !sortByDistance;
@@ -531,5 +667,6 @@
         render();
         hideLoading();
         loadStock(items);
+        restoreHere();
     })();
 })();

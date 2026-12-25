@@ -77,10 +77,17 @@
                     />
                     <div id="storeDropdown" class="dropdown hidden" role="listbox"></div>
                 </div>
+                <button type="button" id="hereBtn" class="btn" aria-pressed="false">Use my location</button>
                 <button type="button" id="sortBtn" class="btn" aria-pressed="false">Sort by distance</button>
                 <!-- Signed-in only: paste a link to start tracking it -->
                 <div id="adminBar" class="track-form hidden"></div>
             </div>
+
+            <!-- Where the browser put you, after "Use my location" -->
+            <div id="hereNote" class="here-note hidden" role="status"></div>
+
+            <!-- Red when the CeX data (from the NUC's cexupdate) is over a day old -->
+            <div id="staleWarning" class="stale-warning hidden" role="status"></div>
 
             <div id="grid" class="grid cex-grid"></div>
             <div id="emptyState" class="empty hidden">

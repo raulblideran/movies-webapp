@@ -12,7 +12,7 @@ namespace Movies.Api;
 ///   create-user &lt;username&gt; [--role Admin|Editor]     (password read from stdin / prompt)
 ///   fill-years [--dry-run]       release years (and matching covers) for titles without one, from TMDB
 ///   fetch-photos                 store trimmed copies of CeX's release pictures we don't have yet
-///   cex-plan                     JSON: the tracker's items and home, for the NUC's cex-sync.py
+///   cex-plan                     JSON: the tracker's items, for the NUC's cex-sync.py
 ///   cex-import                   load CeX data fetched by cex-sync.py (JSON on stdin)
 /// </summary>
 public static class Cli
@@ -88,7 +88,7 @@ public static class Cli
         if (payload is null) throw new CliException("cex-import: nothing on stdin.");
 
         var r = await sp.GetRequiredService<CexImportService>().ImportAsync(payload);
-        Console.WriteLine($"Updated {r.Updated} items' prices, stock near {r.StockPlaces} item-places, {r.Stores} stores"
+        Console.WriteLine($"Updated {r.Updated} items' prices and {r.Stock} items' stock, with {r.Stores} stores"
             + (r.Pruned > 0 ? $"; dropped {r.Pruned} old stock rows." : "."));
         return 0;
     }

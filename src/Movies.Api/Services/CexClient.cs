@@ -27,7 +27,8 @@ public class CexOptions
 public record CexStore(int StoreId, string StoreName, double Latitude, double Longitude);
 
 /// <param name="DistanceMiles">In a straight line. CeX's "distance" is in miles (checked against the stores' coordinates).</param>
-public record CexStoreStock(string StoreName, int Quantity, double DistanceMiles, int StoreId = 0);
+/// <param name="AtLeast">CeX said "4+": at least <paramref name="Quantity"/>.</param>
+public record CexStoreStock(string StoreName, int Quantity, double DistanceMiles, int StoreId = 0, bool AtLeast = false);
 
 /// <summary>A details lookup: <see cref="Answered"/> is false when CeX didn't answer, so "unknown product" and "no answer" differ.</summary>
 public record CexLookup(bool Answered, CexDetails? Details);
@@ -137,7 +138,10 @@ public class CexClient(HttpClient http, IMemoryCache cache, Microsoft.Extensions
         return stock;
     }
 
-    /// <summary>Stores with stock from CeX's nearest-stores answer, nearest first (CeX lists at most 10).</summary>
+    /// <summary>
+    /// Stores with stock from CeX's nearest-stores answer, nearest first. CeX lists the 10 nearest, or every store
+    /// that has it when asked with count= (as cex-sync.py does).
+    /// </summary>
     public static List<CexStoreStock> ParseStock(JsonElement response)
     {
         // CeX answers data: null when nothing is in stock.
@@ -145,10 +149,24 @@ public class CexClient(HttpClient http, IMemoryCache cache, Microsoft.Extensions
             || !d.TryGetProperty("nearestStores", out var arr) || arr.ValueKind != JsonValueKind.Array)
             return [];
         return arr.EnumerateArray()
-            .Select(s => new CexStoreStock(Str(s, "storeName") ?? "", (int)Dec(s, "quantityOnHand"), Dbl(s, "distance"), (int)Dec(s, "storeId")))
-            .Where(s => s.StoreName.Length > 0)
+            .Select(s =>
+            {
+                var (quantity, atLeast) = Quantity(s);
+                return new CexStoreStock(Str(s, "storeName") ?? "", quantity, Dbl(s, "distance"), (int)Dec(s, "storeId"), atLeast);
+            })
+            .Where(s => s.StoreName.Length > 0 && s.Quantity > 0)
             .OrderBy(s => s.DistanceMiles)
             .ToList();
+    }
+
+    // CeX gives 1, 2, 3 or "4+" (as a number or a string).
+    private static (int Quantity, bool AtLeast) Quantity(JsonElement s)
+    {
+        if (!s.TryGetProperty("quantityOnHand", out var v)) return (0, false);
+        if (v.ValueKind == JsonValueKind.Number) return ((int)v.GetDecimal(), false);
+        var text = v.ValueKind == JsonValueKind.String ? v.GetString()?.Trim() ?? "" : "";
+        var atLeast = text.EndsWith('+');
+        return int.TryParse(text.TrimEnd('+'), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? (n, atLeast) : (0, false);
     }
 
     private async Task<JsonElement?> GetResponseAsync(string url, CancellationToken ct)

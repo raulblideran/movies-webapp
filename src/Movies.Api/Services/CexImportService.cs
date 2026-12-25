@@ -1,27 +1,23 @@
-using System.Globalization;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Movies.Api.Data;
 
 namespace Movies.Api.Services;
 
-public record CexPoint(double Latitude, double Longitude);
-
 public record CexPlanItem(string Sku, string? Title);
 
-/// <summary>What cex-sync.py on the NUC should fetch: the tracker's items, and where home is (rounded to about 1 km).</summary>
-public record CexImportPlan(List<CexPlanItem> Items, List<CexPoint> Homes);
+/// <summary>What cex-sync.py on the NUC should fetch: the tracker's items.</summary>
+public record CexImportPlan(List<CexPlanItem> Items);
 
-/// <summary>An item's stock near one place: CeX's raw nearest-stores answer (its "response" object).</summary>
-public record CexImportPlace(double Latitude, double Longitude, JsonElement Response);
-
-/// <param name="Detail">CeX's raw details answer, or null when it wasn't fetched.</param>
-public record CexImportItem(string Sku, JsonElement? Detail, List<CexImportPlace>? Stock);
+/// <param name="Detail">CeX's raw details answer (its "response" object), or null when it wasn't fetched.</param>
+/// <param name="AllStock">CeX's raw nearest-stores answer asked with count=, so it lists every store that has the
+/// item wherever it was asked from; null when it wasn't fetched.</param>
+public record CexImportItem(string Sku, JsonElement? Detail, JsonElement? AllStock);
 
 /// <summary>What cex-sync.py fetched, as CeX answered it, so the same parsers as live calls read it.</summary>
 public record CexImportPayload(JsonElement? Stores, List<CexImportItem>? Items);
 
-public record CexImportResult(int Updated, int StockPlaces, int Stores, int Pruned);
+public record CexImportResult(int Updated, int Stock, int Stores, int Pruned);
 
 /// <summary>
 /// CeX data for the tracker, fetched by the NUC (CeX's firewall blocks the server since Dec 2026) and loaded over
@@ -32,19 +28,11 @@ public class CexImportService(MoviesDbContext db)
 {
     private const string StoresKey = "stores";
     private static readonly TimeSpan KeepStockFor = TimeSpan.FromDays(30);
-    /// <summary>Imported stock is only used for points this close to where it was fetched.</summary>
-    public const double NearEnoughMiles = 25;
+    public async Task<CexImportPlan> PlanAsync(CancellationToken ct = default) =>
+        new(await db.CexItems.OrderBy(i => i.SortOrder).ThenBy(i => i.Id)
+            .Select(i => new CexPlanItem(i.Sku, i.Title)).ToListAsync(ct));
 
-    public async Task<CexImportPlan> PlanAsync(CancellationToken ct = default)
-    {
-        var items = await db.CexItems.OrderBy(i => i.SortOrder).ThenBy(i => i.Id)
-            .Select(i => new CexPlanItem(i.Sku, i.Title)).ToListAsync(ct);
-        var homes = (await db.Users.Where(u => u.Latitude != null && u.Longitude != null)
-                .Select(u => new { u.Latitude, u.Longitude }).ToListAsync(ct))
-            .Select(h => new CexPoint(Math.Round(h.Latitude!.Value, 2), Math.Round(h.Longitude!.Value, 2)))
-            .Distinct().ToList();
-        return new CexImportPlan(items, homes);
-    }
+    private static string StockKey(string sku) => $"stock:{sku}";
 
     public async Task<CexImportResult> ImportAsync(CexImportPayload payload, CancellationToken ct = default)
     {
@@ -59,7 +47,7 @@ public class CexImportService(MoviesDbContext db)
 
         var tracked = await db.CexItems.ToListAsync(ct);
         var updated = 0;
-        var places = 0;
+        var stock = 0;
         foreach (var item in payload.Items ?? [])
         {
             if (CexItemsService.ExtractSku(item.Sku) != item.Sku) continue;
@@ -72,32 +60,29 @@ public class CexImportService(MoviesDbContext db)
                 updated++;
             }
 
-            foreach (var place in item.Stock ?? [])
+            if (item.AllStock is { } all)
             {
-                if (place.Latitude is < -90 or > 90 || place.Longitude is < -180 or > 180) continue;
-                var (lat, lon) = (Math.Round(place.Latitude, 2), Math.Round(place.Longitude, 2));
                 await UpsertAsync(new CexSyncedData
                 {
-                    Key = string.Create(CultureInfo.InvariantCulture, $"stock:{item.Sku}:{lat:F2}:{lon:F2}"),
+                    Key = StockKey(item.Sku),
                     Sku = item.Sku,
-                    Latitude = lat,
-                    Longitude = lon,
-                    Json = JsonSerializer.Serialize(CexClient.ParseStock(place.Response)),
+                    Json = JsonSerializer.Serialize(CexClient.ParseStock(all)),
                     FetchedAt = now,
                 }, ct);
-                places++;
+                stock++;
             }
         }
         await db.SaveChangesAsync(ct);
 
-        // stock of items no longer tracked, and stock too old to be worth showing
+        // stock of items no longer tracked, stock too old to be worth showing, and the per-place rows of the first
+        // version (25 Dec), which only listed the 10 stores nearest a place
         var skus = tracked.Select(t => t.Sku).ToList();
         var cutoff = now - KeepStockFor;
         var pruned = await db.CexSyncedData
-            .Where(r => r.Key.StartsWith("stock:") && (!skus.Contains(r.Sku!) || r.FetchedAt < cutoff))
+            .Where(r => r.Key.StartsWith("stock:") && (!skus.Contains(r.Sku!) || r.FetchedAt < cutoff || r.Latitude != null))
             .ExecuteDeleteAsync(ct);
 
-        return new CexImportResult(updated, places, stores, pruned);
+        return new CexImportResult(updated, stock, stores, pruned);
     }
 
     private async Task UpsertAsync(CexSyncedData row, CancellationToken ct)
@@ -123,30 +108,24 @@ public class CexImportService(MoviesDbContext db)
     }
 
     /// <summary>
-    /// The imported stock fetched nearest to this point, if within <see cref="NearEnoughMiles"/>, with each store's
-    /// distance measured again from the point, nearest first. Null when nothing imported is close enough.
+    /// Every store that had the item at the last import, with distances measured from this point, nearest first.
+    /// Null when the item hasn't been imported yet.
     /// </summary>
     public async Task<(List<CexStoreStock> Stores, DateTime FetchedAt)?> StockNearAsync(string sku, double lat, double lon, CancellationToken ct = default)
     {
-        var rows = await db.CexSyncedData.AsNoTracking().Where(d => d.Sku == sku && d.Key.StartsWith("stock:")).ToListAsync(ct);
-        var best = rows
-            .Select(r => (Row: r, Miles: Miles(lat, lon, r.Latitude ?? 0, r.Longitude ?? 0)))
-            .Where(x => x.Miles <= NearEnoughMiles)
-            .OrderBy(x => x.Miles)
-            .FirstOrDefault();
-        if (best.Row is null) return null;
+        var row = await db.CexSyncedData.AsNoTracking().FirstOrDefaultAsync(d => d.Key == StockKey(sku), ct);
+        if (row is null) return null;
 
         var byId = (await StoresAsync(ct))?.Stores.Where(s => s.StoreId != 0)
             .GroupBy(s => s.StoreId).ToDictionary(g => g.Key, g => g.First()) ?? [];
-        var samePlace = best.Miles < 1;
-        var stock = (JsonSerializer.Deserialize<List<CexStoreStock>>(best.Row.Json) ?? [])
+        var stock = (JsonSerializer.Deserialize<List<CexStoreStock>>(row.Json) ?? [])
             .Select(s => byId.TryGetValue(s.StoreId, out var store)
                 ? s with { DistanceMiles = Math.Round(Miles(lat, lon, store.Latitude, store.Longitude), 2) }
-                : samePlace ? s : null) // without its coordinates, CeX's own distance only holds where it was asked
+                : null) // a store missing from the store list can't be measured from here
             .OfType<CexStoreStock>()
             .OrderBy(s => s.DistanceMiles)
             .ToList();
-        return (stock, AsUtc(best.Row.FetchedAt));
+        return (stock, AsUtc(row.FetchedAt));
     }
 
     private static DateTime AsUtc(DateTime d) => DateTime.SpecifyKind(d, DateTimeKind.Utc);

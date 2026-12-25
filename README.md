@@ -42,22 +42,24 @@ ssh -t raul-nuc .local/bin/cexupdate       # the same in one go
 ```
 
 `cexupdate` is `~/.local/bin/cexupdate` on the NUC, a wrapper that runs `python3 /mnt/media/scripts/cex-sync.py "$@"`,
-so options pass through (`cexupdate --store Leeds`). Going through `python3` means re-copying the script through the
-share, which drops its execute bit, doesn't break the command.
+so re-copying the script through the share, which drops its execute bit, doesn't break the command. It asks nothing:
+it just runs (about 30 CeX calls for 14 items).
 
-1. `ssh movies-vps plan`: the tracker's items, and home (rounded to about 1 km).
-2. It fetches CeX's store list and asks which stores to check stock around, besides home. Tab completes, and a name
-   that matches several stores (e.g. "Leeds") gives a numbered list. `--store NAME` and `--no-ask` skip the questions.
-3. For each item it fetches the details and the stock near each place, one CeX call a second. It stops at CeX's first
+1. `ssh movies-vps plan`: the tracker's items.
+2. It fetches CeX's store list (for the stores' coordinates), then two calls per item, a second apart: its details,
+   and every store that has it. CeX's nearest-stores call normally stops at the 10 nearest, but with `count=` it lists
+   them all, wherever it's asked from (GTA V on PS4: 253 of 391 stores in one 160 KB answer). It stops at CeX's first
    refusal and keeps what it has.
-4. `ssh movies-vps import`: names, pictures and prices go onto the tracker's items. Stores and stock are kept for the
-   page (table `CexSyncedData`; stock rows go after 30 days, or when the item stops being tracked).
+3. `ssh movies-vps import`: names, pictures and prices go onto the tracker's items. The store list and each item's
+   stores are kept for the page (table `CexSyncedData`; stock goes after 30 days, or when the item stops being
+   tracked).
 
+An item added on the page while CeX is blocked is saved with just its code; the next `cexupdate` fills it in.
 Only the tracker is synced, not the releases' prices or price history.
 
 When CeX won't answer the server, `/api/cex/stores` and `/api/cex/{sku}/stores` serve the last import with an
-`X-Cex-As-Of` header, and the page shows "as of …". Stock is re-measured from wherever you look from, within 25 miles of
-a place that was checked; further away it's "Stock unavailable". If CeX lets the server back in, live answers win again.
+`X-Cex-As-Of` header, and the page shows "as of …". Distances are measured from whichever store or home you look from.
+If CeX lets the server back in, live answers win again.
 
 The source is `deploy/nuc/cex-sync.py`; copy it to the NUC's `/mnt/media/scripts` after changing it (nothing else needed). The NUC's key
 (`~/.ssh/movies-cex` there, host `movies-vps` in its `~/.ssh/config`) may only run `deploy/movies-cex-sync`, which
