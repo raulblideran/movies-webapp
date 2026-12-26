@@ -286,7 +286,7 @@
                 let stores;
                 let asOf = null;
                 try {
-                    // CeX blocks the server, so stock usually comes from the last NUC sync (X-Cex-As-Of)
+                    // the server doesn't call CeX, so stock comes from the last NUC sync (X-Cex-As-Of)
                     const resp = await fetch(`/api/cex/${encodeURIComponent(item.sku)}/stores${from}`);
                     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
                     stores = await resp.json();
@@ -313,7 +313,7 @@
         if (stores === null) return `<div class="stock stock-wait">Stock unavailable right now</div>`;
         const asOf = stockAsOf.get(item.id);
         const asOfHtml = asOf
-            ? `<div class="stock-as-of${isStale(asOf) ? " is-stale" : ""}" title="CeX isn't answering the site; this is from the last check">as of ${esc(formatAsOf(asOf))}</div>`
+            ? `<div class="stock-as-of${isStale(asOf) ? " is-stale" : ""}" title="When cexupdate last checked">as of ${esc(formatAsOf(asOf))}</div>`
             : "";
         if (stores.length === 0) return `<div class="stock stock-none">Not in stock anywhere${asOfHtml}</div>`;
 
@@ -511,7 +511,7 @@
         if (!url || button.disabled) return;
         button.disabled = true;
         status.className = "track-status is-working pulse";
-        status.textContent = "Looking it up on CeX…";
+        status.textContent = "Adding it…";
         try {
             const item = await Auth.api("POST", "/api/cex-items", { url });
             items.push(item);
@@ -521,7 +521,7 @@
             status.className = "track-status is-ok";
             status.textContent = item.title
                 ? `Now tracking ${item.title}, £${item.sellPrice}`
-                : `Now tracking product ${item.sku}. CeX isn't answering the site, so its name and price arrive with the next CeX sync.`;
+                : `Now tracking product ${item.sku}. Its name, price and stock arrive with the next cexupdate.`;
         } catch (e) {
             status.className = "track-status is-error";
             status.textContent = e.message;
@@ -550,8 +550,8 @@
                 <div><label class="label" for="cex-url">CeX link</label><input id="cex-url" name="url" class="input code" value="${esc(item.url)}"></div>
                 <div><label class="label" for="cex-notes">Notes</label><textarea id="cex-notes" name="notes" rows="2" maxlength="1000" class="input" placeholder="For example: birthday present, wait for under £10">${esc(item.notes ?? "")}</textarea></div>
                 <div class="actions">
-                    <button type="button" data-refresh class="btn push">Refresh from CeX</button>
-                    <button type="button" data-cancel class="btn">Cancel</button>
+                    <button type="button" data-refresh class="btn hidden">Refresh from CeX</button>
+                    <button type="button" data-cancel class="btn push">Cancel</button>
                     <button type="submit" class="btn btn-primary">Save</button>
                 </div>
             </form>`,
@@ -567,6 +567,8 @@
         const initial = snapshot();
         d.guard(() => snapshot() !== initial);
         d.$("[data-cancel]").onclick = () => d.requestClose();
+        // only when the server may call CeX (Cex:LiveCalls); otherwise cexupdate is what refreshes it
+        getJson("/api/cex/status").then((s) => d.$("[data-refresh]")?.classList.toggle("hidden", !s.live), () => {});
         d.$("[data-refresh]").onclick = (e) =>
             Auth.busy(d, e.currentTarget, async () => {
                 const saved = await Auth.api("POST", `/api/cex-items/${item.id}/refresh`);
@@ -583,7 +585,7 @@
                 });
                 replace(saved);
                 d.close();
-                Auth.showSuccess(`Saved "${saved.title}"`);
+                Auth.showSuccess(`Saved "${saved.title ?? saved.sku}"`);
             });
         };
     }

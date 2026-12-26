@@ -26,19 +26,21 @@ Settings live in `.env.dev`, which is git-ignored and created from `.env.dev.exa
 | `Auth__RequireMfa` | `true` (default): users must enrol 2FA before they can edit anything |
 | `Tmdb__BackgroundSync` | `true` (default): fetch each title's runtime, synopsis, trailer, collection and credits from TMDB shortly after startup and daily (refreshed after 30 days) |
 
-Locally, CeX calls go through the `cex-proxy-movies-dev` proxy on Deno Deploy and the background CeX price jobs are off
-(`appsettings.Development.json`), so your home connection never calls CeX's API directly. CeX blocks
-addresses that call it a lot, and it blocks a whole home IPv6 range at once.
+The app itself never calls CeX, here or live: `Cex:LiveCalls` is off by default, and it covers the price and stock
+lookups, the background jobs and the pictures. Everything from CeX comes through `cexupdate` on the NUC (below).
+If CeX ever lets the server back in, `Cex__LiveCalls=true` in `app.env` turns it all on again (locally it then goes
+through the `cex-proxy-movies-dev` proxy, `appsettings.Development.json`).
 
-### CeX tracker data from the NUC (`cex-sync.py`)
+### CeX data from the NUC (`cex-sync.py`)
 
 Since 18 Dec 2026 CeX's firewall answers "Sorry, you have been blocked" to the VPS and to the Deno relays. It still
 answers a home connection, as long as the client names itself honestly (`Mozilla/5.0 (compatible; movies-webapp)`;
 CeX refuses generic bot user agents such as Python's default). So the stock tracker's data comes from raul-nuc:
 
 ```bash
-cexupdate                                  # logged in to the NUC (over Tailscale, from anywhere)
+cexupdate                                  # the tracker; logged in to the NUC (over Tailscale, from anywhere)
 ssh -t raul-nuc .local/bin/cexupdate       # the same in one go
+cexupdate --collection                     # the prices of the discs on the shelf, every so often
 ```
 
 `cexupdate` is `~/.local/bin/cexupdate` on the NUC, a wrapper that runs `python3 /mnt/media/scripts/cex-sync.py "$@"`,
@@ -54,17 +56,23 @@ it just runs (about 30 CeX calls for 14 items).
    stores are kept for the page (table `CexSyncedData`; stock goes after 30 days, or when the item stops being
    tracked).
 
-An item added on the page while CeX is blocked is saved with just its code; the next `cexupdate` fills it in.
-Only the tracker is synced, not the releases' prices or price history.
+An item added on the page is saved with just its code; the next `cexupdate` fills it in.
 
-When CeX won't answer the server, `/api/cex/stores` and `/api/cex/{sku}/stores` serve the last import with an
+`cexupdate --collection` leaves the tracker alone and updates the shelf: `ssh movies-vps plan-collection` lists the
+products of the releases still owned, CeX's website search (`search.webuy.io`, unofficial) gives the prices of 100 of
+them per request, and `import` records them as today's point in the price history (`CexPriceSnapshots`), along with
+CeX's names. A second run the same day replaces that day's prices. The search takes the id and key CeX's website gives
+every browser; if CeX changes them, the script says so and loads nothing. Prices stay dated on the site, and Stats
+draws the time between runs to scale. A new release has no picture copy of its own (it shows CeX's link).
+
+`/api/cex/stores` and `/api/cex/{sku}/stores` serve the last import, with an
 `X-Cex-As-Of` header, and the page shows "as of …". Distances are measured from whichever store or home you look from.
-If CeX lets the server back in, live answers win again.
+With `Cex:LiveCalls` on, live answers win.
 
 The source is `deploy/nuc/cex-sync.py`; copy it to the NUC's `/mnt/media/scripts` after changing it (nothing else needed). The NUC's key
 (`~/.ssh/movies-cex` there, host `movies-vps` in its `~/.ssh/config`) may only run `deploy/movies-cex-sync`, which
-offers `plan` and `import` through the app's CLI (`cex-plan`, `cex-import`) in a throwaway container with no network.
-`./deploy/vps.sh cex-key "<public key>"` installs it.
+offers `plan`, `plan-collection` and `import` through the app's CLI (`cex-plan [--collection]`, `cex-import`) in a throwaway container with no network.
+`./deploy/vps.sh cex-key "<public key>"` installs it; run it again with the same key after changing that script.
 
 ## dev.sh
 
@@ -122,7 +130,7 @@ If the app is running, these commands `exec` into it; otherwise they run in a th
 | `GET /api/tmdb/person/{id}` | public, rate-limited, cached 24h; a person and their work, for `/people/{id}` |
 | `GET /api/coming-soon` | public, cached 12h; films not out yet from franchises you've started and your most-watched directors (the Watchlist page) |
 | `GET /api/export.csv` | Editor + 2FA; same columns as the old sheet (the Watchlog only) |
-| `GET /api/cex/{sku}` | public; server-side CeX lookup, cached 6h (replaces the CORS proxies and Cloudflare worker) |
+| `GET /api/cex/{sku}` | public; the last recorded CeX prices, with their date (`asOf`) |
 | `GET /api/tmdb/search?q=&year=&anime=` | Editor + 2FA |
 | `GET /api/tmdb/details?link=` | Editor + 2FA; film/series details from a pasted themoviedb.org link (fills the add/edit form) |
 | `POST /api/auth/login`, `/login/mfa`, `/logout`, `GET /api/auth/me` | |

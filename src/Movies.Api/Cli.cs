@@ -12,7 +12,7 @@ namespace Movies.Api;
 ///   create-user &lt;username&gt; [--role Admin|Editor]     (password read from stdin / prompt)
 ///   fill-years [--dry-run]       release years (and matching covers) for titles without one, from TMDB
 ///   fetch-photos                 store trimmed copies of CeX's release pictures we don't have yet
-///   cex-plan                     JSON: the tracker's items, for the NUC's cex-sync.py
+///   cex-plan [--collection]      JSON for the NUC's cex-sync.py: the tracker's items, or the products on the shelf
 ///   cex-import                   load CeX data fetched by cex-sync.py (JSON on stdin)
 /// </summary>
 public static class Cli
@@ -33,7 +33,7 @@ public static class Cli
                 "cex-add" => await CexAddAsync(sp, args[1..]),
                 "fill-years" => await FillYearsAsync(sp, args[1..]),
                 "fetch-photos" => await FetchPhotosAsync(sp),
-                "cex-plan" => await CexPlanAsync(sp),
+                "cex-plan" => await CexPlanAsync(sp, args.Contains("--collection")),
                 "cex-import" => await CexImportAsync(sp),
                 _ => 1,
             };
@@ -48,15 +48,18 @@ public static class Cli
     /// <summary>fetch-photos: what the hourly CeX job does for pictures, now (the dev site doesn't run that job).</summary>
     private static async Task<int> FetchPhotosAsync(IServiceProvider sp)
     {
+        if (!sp.GetRequiredService<CexClient>().Enabled)
+            throw new CliException("The app doesn't call CeX (Cex:LiveCalls is off), so no pictures were fetched.");
         var done = await sp.GetRequiredService<ReleasePhotoService>().FillAsync(TimeSpan.FromMilliseconds(500));
         Console.WriteLine($"{done} releases brought up to date{(ReleasePhotoService.Paused ? "; CeX's picture server refused, try again later" : "")}.");
         return 0;
     }
 
     /// <summary>cex-plan: what the NUC's cex-sync.py should fetch from CeX, as JSON on stdout.</summary>
-    private static async Task<int> CexPlanAsync(IServiceProvider sp)
+    private static async Task<int> CexPlanAsync(IServiceProvider sp, bool collection)
     {
-        var plan = await sp.GetRequiredService<CexImportService>().PlanAsync();
+        var import = sp.GetRequiredService<CexImportService>();
+        var plan = collection ? await import.CollectionPlanAsync() : await import.PlanAsync();
         Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(plan, System.Text.Json.JsonSerializerOptions.Web));
         return 0;
     }
@@ -88,6 +91,11 @@ public static class Cli
         if (payload is null) throw new CliException("cex-import: nothing on stdin.");
 
         var r = await sp.GetRequiredService<CexImportService>().ImportAsync(payload);
+        if (payload.Collection is { } sent)
+        {
+            Console.WriteLine($"Recorded today's CeX prices for {r.Priced} of the {sent.Count} products sent.");
+            return 0;
+        }
         Console.WriteLine($"Updated {r.Updated} items' prices and {r.Stock} items' stock, with {r.Stores} stores"
             + (r.Pruned > 0 ? $"; dropped {r.Pruned} old stock rows." : "."));
         return 0;
@@ -220,6 +228,7 @@ public static class Cli
             var result = await service.AddAsync(link, null);
             Console.WriteLine(result switch
             {
+                CexItemsService.Added { Item.Title: null } a => $"  + {a.Item.Sku} (its name and price come with the next cexupdate)",
                 CexItemsService.Added a => $"  + {a.Item.Title} (£{a.Item.SellPrice})",
                 CexItemsService.Duplicate d => $"  = already tracked: {d.Existing.Title}",
                 CexItemsService.NotFound n => $"  ! CeX doesn't know {n.Sku}",

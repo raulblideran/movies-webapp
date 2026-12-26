@@ -88,7 +88,8 @@ case "$cmd" in
         ssh "$HOST" "cd / && sudo -u movies XDG_RUNTIME_DIR=/run/user/\$(id -u movies) podman run --rm --read-only -v movies-data:/data --env-file /home/movies/.config/movies/app.env $IMAGE cex-add $(printf '%q ' "$@")"
         ;;
     cex-key)
-        # The NUC's cex-sync.py key: it may only run deploy/movies-cex-sync (plan / import), nothing else.
+        # The NUC's cex-sync.py key: it may only run deploy/movies-cex-sync (plan / plan-collection / import), nothing else.
+        # Run it again with the same key to update that script on the server.
         key="${1:?usage: vps.sh cex-key \"ssh-ed25519 AAAA… comment\"}"
         [[ "$key" =~ ^ssh-(ed25519|rsa)\ [A-Za-z0-9+/=]+ ]] || { echo "That doesn't look like an SSH public key." >&2; exit 1; }
         scp -q "$DIR/movies-cex-sync" "$HOST:/tmp/movies-cex-sync"
@@ -96,7 +97,7 @@ case "$cmd" in
         body="$(awk '{print $1" "$2}' <<<"$key")"
         line="restrict,command=\"/usr/local/bin/movies-cex-sync\" $body nuc-cex-sync"
         ssh "$HOST" "grep -qF '$body' ~/.ssh/authorized_keys || echo '$line' >> ~/.ssh/authorized_keys"
-        echo "Installed: that key can only run 'plan' and 'import'."
+        echo "Installed: that key can only run 'plan', 'plan-collection' and 'import'."
         ;;
     fill-years)
         ssh "$HOST" "cd / && sudo -u movies XDG_RUNTIME_DIR=/run/user/\$(id -u movies) podman run --rm --read-only -v movies-data:/data --env-file /home/movies/.config/movies/app.env $IMAGE fill-years $(printf '%q ' "$@")"

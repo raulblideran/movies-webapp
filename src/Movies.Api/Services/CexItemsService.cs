@@ -43,12 +43,33 @@ public partial class CexItemsService(MoviesDbContext db, CexClient cex)
             Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim(),
             SortOrder = (await db.CexItems.MaxAsync(i => (int?)i.SortOrder, ct) ?? 0) + 1,
         };
-        // CeX not answering the server (it blocks the VPS): track it anyway, and the next NUC sync fills in its
+        // CeX not asked or not answering (it blocks the VPS): track it anyway, and the next cexupdate fills in its
         // name, picture and prices
         if (lookup.Details is { } details) Apply(item, details, DateTime.UtcNow);
         db.CexItems.Add(item);
         await db.SaveChangesAsync(ct);
         return new Added(item);
+    }
+
+    /// <summary>
+    /// Points a tracked item at another product. Returns false when CeX doesn't know it; when CeX isn't asked or
+    /// doesn't answer, the old product's details are cleared for the next cexupdate to fill in. The caller saves.
+    /// </summary>
+    public async Task<bool> ChangeSkuAsync(CexItem item, string sku, CancellationToken ct = default)
+    {
+        var lookup = await cex.LookupAsync(sku, bypassCache: true, ct);
+        if (lookup is { Answered: true, Details: null }) return false;
+        item.Sku = sku;
+        item.Url = CanonicalUrl(sku);
+        if (lookup.Details is { } details)
+        {
+            Apply(item, details, DateTime.UtcNow);
+            return true;
+        }
+        item.Title = item.Category = item.ImageUrl = null;
+        item.SellPrice = item.CashPrice = item.ExchangePrice = null;
+        item.RefreshedAt = null;
+        return true;
     }
 
     /// <summary>Re-captures title, image and prices. Returns false when CeX doesn't answer.</summary>
@@ -87,7 +108,7 @@ public class CexRefreshService(IServiceScopeFactory scopes, IConfiguration confi
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (!config.GetValue("Cex:BackgroundRefresh", true)) return;
+        if (!config.GetValue("Cex:LiveCalls", false) || !config.GetValue("Cex:BackgroundRefresh", true)) return;
         await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken); // let startup finish
         using var timer = new PeriodicTimer(Interval);
         do

@@ -34,6 +34,7 @@ public class FakeGeoApp : TestApp
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
+        builder.UseSetting("Cex:LiveCalls", "true");
         builder.ConfigureTestServices(s =>
         {
             s.AddHttpClient<PostcodeClient>().ConfigurePrimaryHttpMessageHandler(() => new FakePostcodes());

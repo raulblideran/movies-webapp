@@ -98,12 +98,12 @@ public class ReleasePhotoTests(TestApp app) : IClassFixture<TestApp>
         return r.Id;
     }
 
-    private async Task<PictureServer> FillAsync(Func<HttpRequestMessage, HttpResponseMessage> answer)
+    private async Task<PictureServer> FillAsync(Func<HttpRequestMessage, HttpResponseMessage> answer, bool live = true)
     {
         var server = new PictureServer(answer);
         using var scope = app.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<MoviesDbContext>();
-        await new ReleasePhotoService(db, new HttpClient(server), NullLogger<ReleasePhotoService>.Instance).FillAsync(TimeSpan.Zero);
+        await new ReleasePhotoService(db, new HttpClient(server), Microsoft.Extensions.Options.Options.Create(new CexOptions { LiveCalls = live }), NullLogger<ReleasePhotoService>.Instance).FillAsync(TimeSpan.Zero);
         return server;
     }
 
@@ -132,6 +132,16 @@ public class ReleasePhotoTests(TestApp app) : IClassFixture<TestApp>
         // a second run leaves it alone
         var again = await FillAsync(_ => throw new InvalidOperationException("shouldn't be asked again"));
         Assert.DoesNotContain(again.Asked, u => u.AbsolutePath.Contains("trim-test"));
+    }
+
+    [Fact]
+    public async Task With_live_calls_off_no_picture_is_fetched()
+    {
+        var link = "https://uk.static.webuy.com/product_images/DVD/Blu-Ray Movies/calls-off-test_l.jpg";
+        var id = await ReleaseAsync("Calls off", link);
+        var server = await FillAsync(_ => Picture(ReleasePhotoTrimTests.PackShot()), live: false);
+        Assert.Empty(server.Asked);
+        Assert.Equal(link, (await GetAsync(id)).GetProperty("photoUrl").GetString()); // still CeX's own link
     }
 
     [Fact]

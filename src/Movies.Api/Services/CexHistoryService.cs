@@ -3,7 +3,10 @@ using Movies.Api.Data;
 
 namespace Movies.Api.Services;
 
-/// <summary>Records a daily CeX price snapshot for every product linked from the collection.</summary>
+/// <summary>
+/// Records CeX price snapshots for the products linked from the collection, one a day at most. With Cex:LiveCalls
+/// off (the default) they come from `cexupdate --collection` instead (CexImportService), whenever it's run.
+/// </summary>
 public class CexHistoryService(MoviesDbContext db, CexClient cex, ILogger<CexHistoryService> logger)
 {
     public static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
@@ -82,7 +85,7 @@ public class CexHistoryRefreshService(IServiceScopeFactory scopes, IConfiguratio
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (!config.GetValue("Cex:BackgroundRefresh", true)) return;
+        if (!config.GetValue("Cex:LiveCalls", false) || !config.GetValue("Cex:BackgroundRefresh", true)) return;
         await Task.Delay(TimeSpan.FromMinutes(2), stoppingToken); // after startup and the tracker's own refresh
         using var timer = new PeriodicTimer(TimeSpan.FromHours(1));
         do

@@ -74,7 +74,7 @@
     const saleNet = (r) => (r.soldFor != null && r.pricePaid != null ? r.soldFor - r.pricePaid : null);
     // "+£1.50", "−£3.00"
     const signed = (n) => (n == null ? "" : `${n < 0 ? "−" : "+"}${money(Math.abs(n))}`);
-    // The daily CeX snapshot nearest a sale: the latest on or before the day (up to a week before), otherwise the
+    // The recorded CeX prices nearest a sale: the latest on or before the day (up to a week before), otherwise the
     // first in the 3 days after. points: [{ date, sell, cash, exchange }], oldest first. Returns { point, days }
     // (days from the sale: negative before it), or null.
     function nearestPoint(points, soldOn) {

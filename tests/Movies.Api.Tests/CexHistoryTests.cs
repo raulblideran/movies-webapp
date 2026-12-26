@@ -19,6 +19,7 @@ public class FakeCexApp : TestApp
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
+        builder.UseSetting("Cex:LiveCalls", "true");
         builder.ConfigureTestServices(s =>
             s.AddHttpClient<CexClient>().ConfigurePrimaryHttpMessageHandler(() => new FakeCex(this)));
     }
@@ -44,6 +45,7 @@ public class RefusingCexApp : TestApp
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
+        builder.UseSetting("Cex:LiveCalls", "true");
         builder.ConfigureTestServices(s =>
             s.AddHttpClient<CexClient>().ConfigurePrimaryHttpMessageHandler(() => new RefusingCex(this)));
     }

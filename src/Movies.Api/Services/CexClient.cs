@@ -18,6 +18,12 @@ public record CexDetails(
 public class CexOptions
 {
     /// <summary>
+    /// Whether the app itself may call CeX (its API and its picture server). Off: CeX blocks the server since
+    /// Dec 2026, so everything comes from cexupdate on the NUC (CexImportService) and nothing here calls CeX.
+    /// </summary>
+    public bool LiveCalls { get; set; }
+
+    /// <summary>
     /// Optional relay for CeX API calls, e.g. cex-proxy-movies-prod.bliraul.deno.net on Deno Deploy
     /// (called as {ProxyUrl}/?url={target}). CeX blocks some data-centre IPs, including the VPS.
     /// </summary>
@@ -41,6 +47,9 @@ public class CexClient(HttpClient http, IMemoryCache cache, Microsoft.Extensions
     private static readonly TimeSpan StockCacheFor = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan RefusedPauseFor = TimeSpan.FromHours(6);
     private const string RefusedKey = "cex:refused";
+
+    /// <summary>False when the app isn't to call CeX at all (Cex:LiveCalls): every lookup is then unanswered.</summary>
+    public bool Enabled => options.Value.LiveCalls;
 
     /// <summary>
     /// True for a while after CeX refuses us (403/429). Calls are skipped until then, so retries don't keep a block alive.
@@ -95,6 +104,27 @@ public class CexClient(HttpClient http, IMemoryCache cache, Microsoft.Extensions
             Str(b, "categoryFriendlyName") ?? Str(b, "categoryName"),
             image);
     }
+
+    /// <summary>
+    /// A product from CeX's website search (cexupdate --collection asks it for many at once), or null when a price
+    /// is missing: better no price for the day than a wrong £0.
+    /// </summary>
+    public static CexDetails? ParseSearchHit(JsonElement hit)
+    {
+        if (hit.ValueKind != JsonValueKind.Object || Str(hit, "boxId") is not { Length: > 0 } sku) return null;
+        if (!IsPrice(hit, "sellPrice") || !IsPrice(hit, "cashPriceCalculated") || !IsPrice(hit, "exchangePriceCalculated")) return null;
+        string? image = null;
+        if (hit.TryGetProperty("imageUrls", out var images) && images.ValueKind == JsonValueKind.Object)
+            image = Str(images, "large") ?? Str(images, "medium");
+        return new CexDetails(
+            sku,
+            Str(hit, "boxName") ?? sku,
+            Dec(hit, "sellPrice"), Dec(hit, "cashPriceCalculated"), Dec(hit, "exchangePriceCalculated"),
+            Str(hit, "categoryFriendlyName") ?? Str(hit, "categoryName"),
+            image);
+    }
+
+    private static bool IsPrice(JsonElement e, string p) => e.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.Number;
 
     /// <summary>All CeX stores, alphabetically.</summary>
     public async Task<List<CexStore>?> GetStoresAsync(CancellationToken ct = default)
@@ -171,7 +201,7 @@ public class CexClient(HttpClient http, IMemoryCache cache, Microsoft.Extensions
 
     private async Task<JsonElement?> GetResponseAsync(string url, CancellationToken ct)
     {
-        if (Refused) return null;
+        if (!Enabled || Refused) return null;
         try
         {
             var target = new Uri(http.BaseAddress!, url);

@@ -8,9 +8,11 @@ namespace Movies.Api.Services;
 /// <summary>
 /// Keeps our own copy of CeX's picture of each release (ReleasePhoto), with the white around CeX's pack shot
 /// trimmed off so the cover fills its frame. It's fetched once per picture link: when a release is saved with a new
-/// CeX link, and by the hourly CeX job for any it hasn't got yet (or whose link CeX changed).
+/// CeX link, and by the hourly CeX job for any it hasn't got yet (or whose link CeX changed). With Cex:LiveCalls off
+/// nothing is fetched: copies already stored stay, and a release without one shows CeX's own link.
 /// </summary>
-public class ReleasePhotoService(MoviesDbContext db, HttpClient http, ILogger<ReleasePhotoService> logger)
+public class ReleasePhotoService(MoviesDbContext db, HttpClient http, Microsoft.Extensions.Options.IOptions<CexOptions> options,
+    ILogger<ReleasePhotoService> logger)
 {
     public const int MaxBytes = 5 * 1024 * 1024;
 
@@ -31,7 +33,7 @@ public class ReleasePhotoService(MoviesDbContext db, HttpClient http, ILogger<Re
             return true;
         }
         if (r.PhotoSource == r.ImageUrl) return true;
-        if (Paused) return false;
+        if (Paused || !options.Value.LiveCalls) return false;
         if (!IsCexPicture(r.ImageUrl, out var uri))
         {
             // not one of CeX's: left to load from where it is
@@ -93,8 +95,8 @@ public class ReleasePhotoService(MoviesDbContext db, HttpClient http, ILogger<Re
         var done = 0;
         foreach (var r in todo)
         {
-            if (Paused) break;
             var fetched = r.ImageUrl is not null;
+            if (fetched && (Paused || !options.Value.LiveCalls)) continue; // dropping a copy needs no CeX
             if (await RefreshAsync(r, ct))
             {
                 await db.SaveChangesAsync(ct);

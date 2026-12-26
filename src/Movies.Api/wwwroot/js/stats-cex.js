@@ -1,6 +1,6 @@
 // Stats page, Releases tab: every release on the shelf, what it cost and where it came from, and what the ones
 // with a CeX link would fetch at CeX, wherever they were bought. Current prices and the value-over-time line come
-// from the server's daily price snapshots (/api/cex/history). Then the discs traded in or sold: where they went,
+// from the recorded prices (/api/cex/history), a point each time cexupdate --collection is run. Then the discs traded in or sold: where they went,
 // what came back, whether CeX paid its own price on the day, and how long they were kept. Built from the blocks
 // js/stats.js shares as window.StatsKit.
 
@@ -40,6 +40,7 @@
     };
 
     let history = null; // [{ sku, boxName, category, points: [{ date, sell, cash, exchange }] }]
+    let pricesFrom = ""; // "CeX's prices are from 18 Dec 2026."
     let priceSort = "gain"; // the "Paid vs CeX's price" chart's order
     let priceDraw = null; // and how to draw it again in a new order
     let releases = null; // /api/releases
@@ -94,9 +95,13 @@
         });
     }
 
-    // Daily totals; an item missing on a day carries its last known price forward.
+    // Totals for every day from the first recorded prices to the last, so the chart keeps time to scale however far
+    // apart they were recorded. An item without a price that day carries its last known one forward.
     function totalsByDay(items) {
-        const dates = [...new Set(items.flatMap((i) => i.points.map((p) => p.date)))].sort();
+        const recorded = new Set(items.flatMap((i) => i.points.map((p) => p.date)));
+        const sorted = [...recorded].sort();
+        const dates = [];
+        for (let n = dayNo(sorted[0]); n <= dayNo(sorted[sorted.length - 1]); n++) dates.push(new Date(n * DAY).toISOString().slice(0, 10));
         const known = new Map();
         const at = new Map(items.map((i) => [i.id, new Map(i.points.map((p) => [p.date, p]))]));
         return dates.map((date) => {
@@ -105,7 +110,7 @@
                 if (p) known.set(i.id, p);
             }
             const ps = [...known.values()];
-            return { date, sell: sum(ps.map((p) => p.sell)), cash: sum(ps.map((p) => p.cash)), exchange: sum(ps.map((p) => p.exchange)), n: ps.length };
+            return { date, recorded: recorded.has(date), sell: sum(ps.map((p) => p.sell)), cash: sum(ps.map((p) => p.cash)), exchange: sum(ps.map((p) => p.exchange)), n: ps.length };
         });
     }
 
@@ -133,6 +138,7 @@
         const gainers = priced.filter((i) => i.latest.cash > i.paid);
         const best = [...I].sort((a, b) => b.latest.cash - a.latest.cash)[0];
         const lastDate = valued ? I.map((i) => i.latest.date).sort().pop() : null;
+        pricesFrom = valued ? `CeX's prices are from ${day(lastDate)}.` : "";
         const firstDate = valued ? I.map((i) => i.first.date).sort()[0] : null;
         const margins = I.filter((i) => i.latest.sell > 0).map((i) => (i.latest.sell - i.latest.cash) / i.latest.sell);
 
@@ -173,7 +179,7 @@
                       valued ? timeSection(I, totalsByDay(I), paidValued) : "",
                       valued ? priceSection(priced, A) : "",
                       valued ? sellSection(I, priced, { cash, voucher, sell, paidCex: paidValued }) : section("c-sell", "CeX trade values", linked.length
-                          ? `The server checks CeX for the ${plural(linked.length, "release")} on the shelf with a CeX link a couple of minutes after it starts, then every day. Come back shortly.`
+                          ? `${plural(linked.length, "release")} on the shelf with a CeX link, but no prices recorded yet. Run cexupdate --collection on the NUC to fetch them.`
                           : "Add CeX links to releases (wherever you bought them) to see what CeX would pay for them.", []),
                       valued ? worthSection(I) : "",
                       tableSection(A),
@@ -199,7 +205,7 @@
                 head: ["Shop", "Releases", "Paid"],
                 rows: shops.map((s) => [s.label, s.n, gbp(s.paid)]),
             }),
-            card("What each shop's buys would fetch", "Cash at CeX today, against what you paid for them (releases with a CeX price)", guard(worth.length, (el) => hbars(el, { items: worth, valueFmt: (v) => gbp(v, 0), label: "Cash value of releases by shop" }), "No CeX prices yet."), {
+            card("What each shop's buys would fetch", "Cash at CeX, against what you paid for them (releases with a CeX price)", guard(worth.length, (el) => hbars(el, { items: worth, valueFmt: (v) => gbp(v, 0), label: "Cash value of releases by shop" }), "No CeX prices yet."), {
                 head: ["Shop", "With a CeX price", "Paid", "Cash", "Voucher"],
                 rows: shops.map((s) => [s.label, s.valued, gbp(s.paidValued), gbp(s.cash), gbp(s.voucher)]),
             }),
@@ -409,19 +415,19 @@
         const single = days.length < 2;
 
         return section("c-time", "Value over time", single
-            ? `What's on the shelf now. Price tracking started on ${day(days[0].date)}. The server records every item's CeX prices once a day, so this line grows a point a day.`
-            : `What's on the shelf now, over ${plural(days.length, "day")} of daily CeX prices. An item CeX didn't answer for on a day keeps its last known price.`, [
+            ? `What's on the shelf now. Price tracking started on ${day(days[0].date)}. This line grows each time the prices are updated (cexupdate --collection).`
+            : `What's on the shelf now, from ${day(days[0].date)} to ${day(days[days.length - 1].date)}, when CeX's prices were last updated. Between updates, each item keeps its last known price.`, [
             card("What it's all worth, day by day", "Totals across every release with a CeX link · the axis starts near the lowest value so changes show", (el) => lines(el, { points: pts, series, yMin: floorTo(Math.min(...series.flatMap((s) => s.values)) * 0.85), valueFmt: (v) => gbp(v, 0), label: "Collection value over time" }), {
                 size: "is-wide",
                 extra: legend(series),
                 head: ["Day", "CeX sells for", "Voucher", "Cash", "Items priced"],
-                rows: days.map((d) => [day(d.date), gbp(d.sell), gbp(d.exchange), gbp(d.cash), d.n]),
+                rows: days.filter((d) => d.recorded).map((d) => [day(d.date), gbp(d.sell), gbp(d.exchange), gbp(d.cash), d.n]),
             }),
-            card("Biggest movers", "Change in cash price since tracking began", guard(movers.length, (el) => divbars(el, { items: movers, label: "Biggest cash price changes" }), "No price changes yet: this fills in as the daily prices move."), {
+            card("Biggest movers", "Change in cash price since tracking began", guard(movers.length, (el) => divbars(el, { items: movers, label: "Biggest cash price changes" }), "No price changes yet: this fills in as the prices move."), {
                 head: ["Item", "Change", "Cash"],
                 rows: movers.map((m) => [m.label, m.valueLabel, m.tip]),
             }),
-            card("The collection as it grew", "Running totals by when each title was first watched, at today's prices", guard(grow.length, (el) => lines(el, { points: growPts, series: growSeries, valueFmt: (v) => gbp(v, 0), label: "Paid and value today, accumulated by first watch date" })), {
+            card("The collection as it grew", "Running totals by when each title was first watched, at CeX's latest recorded prices", guard(grow.length, (el) => lines(el, { points: growPts, series: growSeries, valueFmt: (v) => gbp(v, 0), label: "Paid and value today, accumulated by first watch date" })), {
                 extra: legend(growSeries),
                 head: ["Month", "Paid", "Cash today", "Voucher today"],
                 rows: grow.filter((_, n) => n % 3 === 0 || n === grow.length - 1).map((g, n) => [growPts[grow.indexOf(g)].label, gbp(g.paid), gbp(g.cash), gbp(g.voucher)]),
@@ -479,7 +485,7 @@
         };
         priceDraw = draw;
         const chips = `<div class="chips price-sort" role="group" aria-label="Order by">${PRICE_SORTS.map(([k, l]) => `<button type="button" class="chip" data-price-sort="${k}" aria-pressed="${priceSort === k}">${l}</button>`).join("")}</div>`;
-        return section("c-price", "Paid vs CeX's price", "What each release on the shelf cost you, against what CeX sells it for today: their shop price, so what buying it again would cost.", [
+        return section("c-price", "Paid vs CeX's price", "What each release on the shelf cost you, against what CeX sells it for: their shop price, so what buying it again would cost. " + pricesFrom, [
             card("Release by release", `${plural(up, "release")} would cost more at CeX now than you paid, ${fmt(down)} less · square-root scale, so the cheap ones don't bunch up${out.count ? ` · ${fmt(out.count)} not shown: ${out.sub}` : ""}`, draw, {
                 size: "is-wide",
                 extra: `<div class="price-controls">${legend([M.paid, M.sell])}${chips}</div>`,
@@ -526,7 +532,7 @@
         const scatterPts = priced.map((i) => ({ x: i.paid, y: i.latest.cash, label: i.name, tipV: `paid ${gbp(i.paid)} · cash ${gbp(i.latest.cash)}` }));
         const tickVals = [0, 2, 5, 10, 20, 50, 100, 200].filter((v) => v <= top);
 
-        return section("c-sell", "If you sold today", "Everything on the shelf with a CeX price. Cash and voucher are what CeX would pay you; “CeX sells for” is their shop price.", [
+        return section("c-sell", "If you sold today", "Everything on the shelf with a CeX price. Cash and voucher are what CeX would pay you; “CeX sells for” is their shop price. " + pricesFrom, [
             card("Paid vs what CeX would give", "", (el) => hbars(el, { items: compare, label: "Paid, cash, voucher and CeX's price" }), {
                 head: ["", "Total"],
                 rows: compare.map((c) => [c.label, c.valueLabel]),
@@ -571,7 +577,7 @@
             return { label: c.c, value: mean(ms), valueLabel: `${pct(mean(ms))}  (${c.items.length})`, full: `${c.c} · ${plural(c.items.length, "item")}` };
         }).sort((a, b) => b.value - a.value);
 
-        return section("c-worth", "What's worth what", "The releases on the shelf now, at CeX's prices today.", [
+        return section("c-worth", "What's worth what", "The releases on the shelf now, at CeX's prices. " + pricesFrom, [
             card("Most valuable", "Cash price, with the voucher price alongside", (el) => hbars(el, { items: top, label: "Most valuable items" }), {
                 head: ["Item", "Cash", "Voucher", "CeX sells for"],
                 rows: [...I].sort((a, b) => b.latest.cash - a.latest.cash).slice(0, 10).map((i) => [i.name, gbp(i.latest.cash), gbp(i.latest.exchange), gbp(i.latest.sell)]),
@@ -682,7 +688,7 @@
         const off = checked.filter((c) => Math.abs(c.diff) >= 0.005).sort((a, b) => b.diff - a.diff);
         const offerWhen = (o) => (o.days === 0 ? "that day" : `${Math.abs(o.days)} ${Math.abs(o.days) === 1 ? "day" : "days"} ${o.days < 0 ? "before" : "after"}`);
         const fairNote = !tradeIns.length ? "No CeX trade-ins yet."
-            : !checked.length ? "None of the trade-ins has a daily CeX price within a week of the day (or a price you got)."
+            : !checked.length ? "None of the trade-ins has a recorded CeX price within a week of the day (or a price you got)."
             : off.length ? `${plural(checked.length - off.length, "trade-in")} matched CeX's price exactly.`
             : `All ${plural(checked.length, "trade-in")} matched CeX's price on the day.`;
 

@@ -11,8 +11,9 @@ public static partial class ExternalEndpoints
 {
     public static void MapExternalEndpoints(this IEndpointRouteBuilder app)
     {
-        // Whether CeX calls are paused after it refused us (see CexClient), and lifting that by hand.
-        app.MapGet("/api/cex/status", (CexClient cex) => Results.Ok(new { cex.PausedUntil }));
+        // Whether the server calls CeX at all (Cex:LiveCalls), whether that's paused after a refusal (see
+        // CexClient), and lifting the pause by hand.
+        app.MapGet("/api/cex/status", (CexClient cex) => Results.Ok(new { Live = cex.Enabled, cex.PausedUntil }));
         app.MapPost("/api/cex/resume", (CexClient cex) =>
         {
             cex.Resume();
@@ -23,7 +24,7 @@ public static partial class ExternalEndpoints
         {
             if (!SkuRegex().IsMatch(sku)) return Results.BadRequest();
             if (await cex.GetAsync(sku, ct) is { } d) return Results.Ok(d);
-            // CeX isn't answering (often a pause after it refused us): the last prices recorded, with their date
+            // CeX isn't asked, or isn't answering: the last prices recorded, with their date
             var last = await db.CexPriceSnapshots.AsNoTracking().Where(s => s.Sku == sku)
                 .OrderByDescending(s => s.Date).FirstOrDefaultAsync(ct);
             return last is null

@@ -22,12 +22,12 @@ public static class CexTrackerEndpoints
 {
     public static void MapCexTrackerEndpoints(this IEndpointRouteBuilder app)
     {
-        // When CeX won't answer the server (its firewall blocks the VPS), these fall back to what the NUC's
+        // When the server doesn't call CeX (Cex:LiveCalls) or gets no answer, these fall back to what the NUC's
         // cex-sync.py last loaded (CexImportService), dated by an X-Cex-As-Of header.
         app.MapGet("/api/cex/stores", async (HttpContext http, CexClient cex, CexImportService imported, CancellationToken ct) =>
         {
             if (await cex.GetStoresAsync(ct) is { } stores) return Results.Ok(stores);
-            if (await imported.StoresAsync(ct) is not { } last) return Results.Problem("CeX is not responding.", statusCode: 502);
+            if (await imported.StoresAsync(ct) is not { } last) return Results.Problem("Nothing from CeX yet: cexupdate hasn't loaded it.", statusCode: 502);
             SetAsOf(http, last.FetchedAt);
             return Results.Ok(last.Stores);
         }).RequireRateLimiting("cex");
@@ -50,7 +50,7 @@ public static class CexTrackerEndpoints
             return await StockAsync(http, sku, lat, lon, cex, imported, ct);
         }).RequireAuthorization(Policies.SignedIn).RequireRateLimiting("cex");
 
-        // Daily price history of the collection's own CeX products (see CexHistoryService), oldest first.
+        // Price history of the collection's own CeX products (a point per cexupdate --collection), oldest first.
         // ?sku= narrows it to one product (the release popup, for the prices around a sale).
         app.MapGet("/api/cex/history", async (string? sku, MoviesDbContext db) =>
         {
@@ -79,7 +79,7 @@ public static class CexTrackerEndpoints
             {
                 CexItemsService.Added a => Results.Created($"/api/cex-items/{a.Item.Id}", CexItemDto.From(a.Item)),
                 CexItemsService.Duplicate d => Results.Problem($"Already tracking \"{d.Existing.Title ?? d.Existing.Sku}\".", statusCode: 409),
-                CexItemsService.NotFound n => Results.Problem($"CeX doesn't know product {n.Sku} (or isn't responding).", statusCode: 422),
+                CexItemsService.NotFound n => Results.Problem($"CeX doesn't know product {n.Sku}.", statusCode: 422),
                 CexItemsService.Invalid i => Results.Problem(i.Message, statusCode: 400),
                 _ => Results.StatusCode(500),
             });
@@ -97,10 +97,8 @@ public static class CexTrackerEndpoints
                 {
                     if (await db.CexItems.AnyAsync(i => i.Sku == sku && i.Id != id, ct))
                         return Results.Problem("Another card already tracks that product.", statusCode: 409);
-                    item.Sku = sku;
-                    item.Url = CexItemsService.CanonicalUrl(sku);
-                    if (!await service.RefreshAsync(item, ct))
-                        return Results.Problem($"CeX doesn't know product {sku} (or isn't responding).", statusCode: 422);
+                    if (!await service.ChangeSkuAsync(item, sku, ct))
+                        return Results.Problem($"CeX doesn't know product {sku}.", statusCode: 422);
                 }
             }
             if (req.Notes is not null && req.Notes.Length > 1000) return Results.Problem("Notes are too long.", statusCode: 400);
@@ -126,7 +124,7 @@ public static class CexTrackerEndpoints
         CexImportService imported, CancellationToken ct)
     {
         if (await cex.GetNearestStockAsync(sku, lat, lon, ct) is { } stock) return Results.Ok(stock);
-        if (await imported.StockNearAsync(sku, lat, lon, ct) is not { } last) return Results.Problem("CeX is not responding.", statusCode: 502);
+        if (await imported.StockNearAsync(sku, lat, lon, ct) is not { } last) return Results.Problem("Nothing from CeX yet: cexupdate hasn't loaded it.", statusCode: 502);
         SetAsOf(http, last.FetchedAt);
         return Results.Ok(last.Stores);
     }

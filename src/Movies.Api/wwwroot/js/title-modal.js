@@ -521,7 +521,7 @@
     async function showCexPricing(row) {
         if (cexReleases(row).length > 0) {
             let rows = "";
-            let stale = false; // CeX didn't answer for one of them
+            let stale = false; // one of them has older prices, or none
             for (const { cexSku: sku, cexUrl: link } of cexReleases(row)) {
                 const details = await fetchCex(sku);
                 if (current !== row) return; // modal was closed or switched meanwhile
@@ -535,9 +535,9 @@
                             <div class="is-cash"><dt>Cash</dt><dd>£${details.cashPrice}</dd></div>
                             <div class="is-voucher"><dt>Voucher</dt><dd>£${details.exchangePrice}</dd></div>
                         </dl>
-                        ${details.asOf ? `<p class="cex-asof">CeX isn't answering right now: these are its prices on ${formatLongDate(details.asOf)}.</p>` : ""}
+                        ${details.asOf ? `<p class="cex-asof">CeX's prices on <strong>${formatLongDate(details.asOf)}</strong>.</p>` : ""}
                     </div>`
-                    : `<p class="status-bad">CeX didn't return prices for <a href="${esc(link)}" target="_blank" rel="noopener" class="link">${esc(sku)}</a>.</p>`;
+                    : `<p class="status-bad">No CeX prices recorded yet for <a href="${esc(link)}" target="_blank" rel="noopener" class="link">${esc(sku)}</a>.</p>`;
             }
             $("cexPricing").innerHTML = rows;
             $("cexPricing").previousElementSibling.textContent = stale ? "At CeX" : "At CeX today"; // older prices aren't today's
