@@ -272,6 +272,13 @@ html[data-banner="slim"][data-layout="view"] .toolbar {
     overscroll-behavior-x: contain;
 }
 
+/* held with the mouse (js/stage.js dragScroll) */
+.strip.is-dragging,
+.strip.is-dragging * {
+    cursor: grabbing;
+    user-select: none;
+}
+
 /* the row the covers stand on: themes paint their ground here, and it scrolls with them */
 .strip-track {
     position: relative;

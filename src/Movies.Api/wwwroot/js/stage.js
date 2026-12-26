@@ -132,9 +132,76 @@
 
     // Scrolls the strip only, never the page (scrollIntoView would do both).
     function centre(scroller, el, smooth) {
+        if (scroller === $(".strip")) stopGlide();
         const left = el.offsetLeft + el.offsetWidth / 2 - scroller.clientWidth / 2;
         const near = Math.abs(left - scroller.scrollLeft) < scroller.clientWidth * 1.5; // gliding past 200 covers takes too long
         scroller.scrollTo({ left, behavior: smooth && near && !reducedMotion() ? "smooth" : "instant" });
+    }
+
+    // Hold the row with the mouse and it follows, then glides on when let go mid-move. Touch does this by itself.
+    let stopGlide = () => {};
+    function dragScroll(strip) {
+        let drag = null; // { id, x, from, lastX, lastT, speed }, speed in px per ms
+        let dragged = false; // past the slack, so the click it ends with isn't one on a cover
+        let frame = 0;
+        stopGlide = () => cancelAnimationFrame(frame);
+
+        function glide(speed) {
+            let left = strip.scrollLeft; // kept here, as the browser may round its own
+            let then = performance.now();
+            const tick = (now) => {
+                const ms = Math.max(0, now - then);
+                then = now;
+                left += speed * ms;
+                speed *= Math.exp(-ms / 325);
+                strip.scrollLeft = left;
+                const ended = left <= 0 || left >= strip.scrollWidth - strip.clientWidth;
+                if (Math.abs(speed) > 0.02 && !ended) frame = requestAnimationFrame(tick);
+            };
+            frame = requestAnimationFrame(tick);
+        }
+
+        function end() {
+            drag = null;
+            strip.classList.remove("is-dragging");
+            setTimeout(() => (dragged = false)); // after its click
+        }
+
+        strip.addEventListener("pointerdown", (e) => {
+            if (e.pointerType !== "mouse" || e.button !== 0) return;
+            stopGlide();
+            dragged = false;
+            drag = { id: e.pointerId, x: e.clientX, from: strip.scrollLeft, lastX: e.clientX, lastT: e.timeStamp, speed: 0 };
+        });
+        strip.addEventListener("pointermove", (e) => {
+            if (!drag || e.pointerId !== drag.id) return;
+            if (!(e.buttons & 1)) return end(); // let go where we couldn't see it
+            const by = e.clientX - drag.x;
+            if (!dragged) {
+                if (Math.abs(by) < 6) return;
+                dragged = true;
+                strip.setPointerCapture(e.pointerId);
+                strip.classList.add("is-dragging");
+            }
+            strip.scrollTo({ left: drag.from - by, behavior: "instant" });
+            const ms = e.timeStamp - drag.lastT;
+            if (ms > 0) {
+                drag.speed = drag.speed * 0.6 + ((drag.lastX - e.clientX) / ms) * 0.4;
+                drag.lastX = e.clientX;
+                drag.lastT = e.timeStamp;
+            }
+        });
+        strip.addEventListener("pointerup", (e) => {
+            if (!drag || e.pointerId !== drag.id) return;
+            const { speed, lastT } = drag;
+            const moving = dragged && e.timeStamp - lastT < 60 && Math.abs(speed) > 0.1;
+            end();
+            if (moving && !reducedMotion()) glide(speed);
+        });
+        for (const ev of ["pointercancel", "lostpointercapture"]) strip.addEventListener(ev, () => drag && end());
+        strip.addEventListener("click", (e) => dragged && e.stopPropagation(), true);
+        strip.addEventListener("dragstart", (e) => e.preventDefault()); // not the picture on its own
+        strip.addEventListener("wheel", stopGlide, { passive: true });
     }
 
     function drawStrip() {
@@ -202,7 +269,11 @@
             <nav class="stage-jump" aria-label="Jump to"></nav>`;
         // the arrows move the row, not the title on the stage: most of a screenful, so a few covers carry over
         const strip = $(".strip");
-        const page = (way) => strip.scrollBy({ left: way * strip.clientWidth * 0.8, behavior: reducedMotion() ? "instant" : "smooth" });
+        dragScroll(strip);
+        const page = (way) => {
+            stopGlide();
+            strip.scrollBy({ left: way * strip.clientWidth * 0.8, behavior: reducedMotion() ? "instant" : "smooth" });
+        };
         $("[data-prev]").onclick = () => page(-1);
         $("[data-next]").onclick = () => page(1);
         strip.addEventListener("scroll", markEnds, { passive: true });

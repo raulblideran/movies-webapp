@@ -14,6 +14,7 @@ Changes to [movies.raulblideran.uk](https://movies.raulblideran.uk) from 27 Octo
 - **A Shadow theme**, next to Sonic: black, red and gold.
 - **Covers are sorted by name**: switching to them changes the sort, and leaving them changes it back.
 - **The banner over Covers and Table** is as slim as on the Stage on a 1080p screen, and still tall on a bigger one.
+- **Drag the row of covers with the mouse**: hold it and it follows, as on a phone.
 - **Watchlist, Releases and Watches** have the same panel. On Stats, the filters are one line that stays in view.
 
 ## Sunday 1 November: every watch counts
