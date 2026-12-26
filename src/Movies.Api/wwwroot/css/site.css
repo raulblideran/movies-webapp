@@ -5393,6 +5393,42 @@ a.tag-own:focus-visible {
     background: var(--surface);
 }
 
+/* The table view takes the height the window has left, and scrolls inside it instead of the page */
+@media (min-width: 641px) and (min-height: 600px) {
+    html[data-layout="table"] .data-table-wrap {
+        max-height: calc(100svh - 296px);
+    }
+
+    /* the Watchlist's Coming soon goes under the table, so there the page scrolls on to it */
+    html[data-layout="table"] body:not(:has(.coming-soon:not(.hidden))) {
+        height: 100svh;
+        min-height: 0;
+
+        .page {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            padding-bottom: 16px;
+        }
+
+        .grid.is-table {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .data-table-wrap {
+            max-height: none;
+        }
+
+        .footer {
+            margin-top: 0;
+            padding-block: 10px;
+        }
+    }
+}
+
 .data-table {
     width: 100%;
     border-collapse: collapse;

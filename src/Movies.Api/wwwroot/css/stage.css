@@ -1,6 +1,6 @@
 /* The stage (js/stage.js): one title at a time, its artwork across the whole window, over a strip of covers.
    Everything here is drawn from the theme's tokens; a theme's own file dresses it further (.stage-text,
-   .strip-track, .strip-item). html[data-banner] is "full" for Covers and Table in
+   .strip-track, .strip-item). html[data-banner] is "full" for Covers in
    a window bigger than a 1080p screen, or on a phone, and "slim" everywhere else (js/views.js setBanner). */
 
 /* ---------- the banner becomes a masthead, so the stage fits under it. Gruvbox lays out its own ---------- */

@@ -42,10 +42,10 @@
                     v = v || localStorage.getItem("view:releases");
                 } catch (e) {}
                 var sheet = !/^(stage|spines|flow|wall|scenes)$/.test(v), root = document.documentElement.dataset;
-                // Covers and Table have the tall banner only where there's room: a window bigger than a 1080p screen (or a phone)
+                // Covers have the tall banner only where there's room: a window bigger than a 1080p screen (or a phone)
                 window.tallBanner = matchMedia("(max-width: 640px), (min-width: 1921px) and (min-height: 1081px)");
-                root.layout = sheet ? "sheet" : "view";
-                root.banner = sheet && tallBanner.matches ? "full" : "slim";
+                root.layout = v === "table" ? "table" : sheet ? "sheet" : "view";
+                root.banner = root.layout === "sheet" && tallBanner.matches ? "full" : "slim";
             })();
         </script>
     </head>

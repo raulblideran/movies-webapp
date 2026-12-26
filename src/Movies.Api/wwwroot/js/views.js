@@ -23,9 +23,9 @@
     let current = null;
     function setBanner(view = current) {
         current = view;
-        const sheet = view === "grid" || view === "table", root = document.documentElement.dataset;
-        root.layout = sheet ? "sheet" : "view";
-        root.banner = sheet && tallBanner.matches ? "full" : "slim";
+        const root = document.documentElement.dataset;
+        root.layout = view === "grid" ? "sheet" : view === "table" ? "table" : "view";
+        root.banner = root.layout === "sheet" && tallBanner.matches ? "full" : "slim";
     }
     tallBanner.addEventListener("change", () => current && setBanner());
 
