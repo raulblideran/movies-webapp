@@ -12,6 +12,8 @@ Changes to [movies.raulblideran.uk](https://movies.raulblideran.uk) from 27 Octo
 - **"Special" is gone**: Bogdan, cinema, on the shelf and high rewatch are filters of their own, so they can be combined.
 - **Every theme has a proper background**: soft folds of light in its own colours, like GTA VI's.
 - **A Shadow theme**, next to Sonic: black, red and gold.
+- **Back to the Future and Terrifier** lost their boxes, thick frames and pale top bar. The banner now fades into the page and always shows a face or the DeLorean.
+- **The Synthwave theme is gone.** Anyone who had it gets Picture house.
 - **Covers are sorted by name**: switching to them changes the sort, and leaving them changes it back.
 - **The table is for everyone**, not only admins.
 - **The table fits the window**: it has the slim banner on every screen, and the rows scroll inside it with the headings in view.

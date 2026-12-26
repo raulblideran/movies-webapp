@@ -77,9 +77,9 @@
             tagline: "Where we're going, we don't need roads",
             art: `<div class="bttf-trail"></div><div class="bttf-trail"></div>`,
             photos: [
-                still("Back to the Future", "/2H2YYbn8wDzYXtak83Md6PAwMdp.jpg"),
-                still("Back to the Future", "/5bzPWQ2dFUl2aZKkp7ILJVVkRed.jpg"),
-                still("Back to the Future", "/pZCLGHynFPOv8dve6u9waxknLth.jpg"),
+                still("Back to the Future", "/2H2YYbn8wDzYXtak83Md6PAwMdp.jpg", "45% 52%"),
+                still("Back to the Future", "/5bzPWQ2dFUl2aZKkp7ILJVVkRed.jpg", "64% 8%"),
+                still("Back to the Future", "/pZCLGHynFPOv8dve6u9waxknLth.jpg", "41% 18%"),
             ],
         },
         {
@@ -117,17 +117,17 @@
             id: "terrifier",
             name: "Terrifier",
             note: "Art's makeup, all three films",
-            swatch: "linear-gradient(135deg,#fff 50%,#000 50%)",
-            color: "#f2efe8",
+            swatch: "linear-gradient(135deg,#f2efe8 50%,#b30d18 50%)",
+            color: "#000000",
             tagline: "He never speaks. He just smiles",
             art: "",
             photos: [
-                still("Terrifier", "/kRQQrg4ItP7CMdr8PLZBYUNsOLf.jpg"),
-                still("Terrifier", "/zDEh4zB0oRaYNmbOhkLN6weWusS.jpg"),
+                still("Terrifier", "/kRQQrg4ItP7CMdr8PLZBYUNsOLf.jpg", "48% 31%"),
+                still("Terrifier", "/zDEh4zB0oRaYNmbOhkLN6weWusS.jpg", "47% 35%"),
                 still("Terrifier 2", "/rr7ygjnaoZIR6G3uD7tpeZIEvqN.jpg", "78% 25%"),
-                still("Terrifier 2", "/y5Z0WesTjvn59jP6yo459eUsbli.jpg"),
-                still("Terrifier 3", "/gMQibswELoKmB60imE7WFMlCuqY.jpg"),
-                still("Terrifier 3", "/xlkclSE4aq7r3JsFIJRgs21zUew.jpg"),
+                still("Terrifier 2", "/y5Z0WesTjvn59jP6yo459eUsbli.jpg", "52% 22%"),
+                still("Terrifier 3", "/gMQibswELoKmB60imE7WFMlCuqY.jpg", "47% 18%"),
+                still("Terrifier 3", "/xlkclSE4aq7r3JsFIJRgs21zUew.jpg", "50% 20%"),
             ],
         },
         {
@@ -144,17 +144,6 @@
                 still("A Minecraft Movie", "/7llloavh3phHfk4Jcc1DI6x3Ykp.jpg"),
                 still("A Minecraft Movie", "/lEkq2xPYtvEGx2iKkClN3p5uxFQ.jpg"),
             ],
-        },
-        {
-            id: "synthwave",
-            name: "Synthwave",
-            note: "80s neon on a night drive",
-            swatch: "linear-gradient(180deg,#ff3cac 0 45%,#2b0b4f 45%)",
-            thumbStyle: "background:linear-gradient(180deg,#1a0633 0 30%,#ff3cac 30% 38%,#1a0633 38% 44%,#ffb347 44% 52%,#0b0218 52%),repeating-linear-gradient(90deg,transparent 0 10px,#ff3cac 10px 11px)",
-            color: "#12021f",
-            tagline: "Press play",
-            art: `<div class="sw-sun"></div><div class="sw-grid"></div>`,
-            photos: [],
         },
         {
             id: "gta-vi",
@@ -395,8 +384,12 @@
         }
     });
 
-    applyArt(byId(current));
-    renderPicker();
+    // a saved theme that's no longer offered: the page's head has already asked for it, so go back to the default
+    if ((document.documentElement.dataset.theme ?? "house") !== current) apply(current);
+    else {
+        applyArt(byId(current));
+        renderPicker();
+    }
 
     window.Theme = { list: THEMES, get current() { return current; }, apply };
 })();
