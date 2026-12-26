@@ -15,7 +15,7 @@
     --raised: #3c3c3c;
     --ink: #ffffff;
     --ink-2: #d0d0d0;
-    --ink-3: #a6a6a6;
+    --ink-3: #bdbdbd;
     --line: rgba(255, 255, 255, 0.14);
     --line-strong: #000000;
     --accent: #80d531;
@@ -59,7 +59,13 @@
 
 /* The options-menu dirt background, darkened */
 [data-theme="minecraft"] body {
-    background: linear-gradient(rgba(20, 13, 7, 0.78), rgba(20, 13, 7, 0.78)), var(--mc-dirt) 0 0 / 64px 64px;
+    image-rendering: pixelated;
+}
+
+/* dirt, with light falling on it a block at a time */
+[data-theme="minecraft"] body::before {
+    background: url("../../img/bg/minecraft.webp") 0 0 / max(100vw, 160vh) auto, linear-gradient(rgba(20, 13, 7, 0.74), rgba(20, 13, 7, 0.74)), var(--mc-dirt) 0 0 / 64px 64px;
+    background-blend-mode: soft-light, normal, normal;
     image-rendering: pixelated;
 }
 

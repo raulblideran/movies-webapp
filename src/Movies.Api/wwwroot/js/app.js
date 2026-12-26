@@ -9,19 +9,6 @@ let allData = [];
 // the titles on the other list (the editor's duplicate check, a disc's other titles)
 let otherData = [];
 let filteredData = [];
-let activeFilters = {
-    type: "all",
-    genre: "all",
-    rating: "all",
-    physicalFormat: "all",
-    special: "all",
-    runtime: "all",
-    decade: "all",
-    tag: "all",
-    language: "all",
-    watchCount: "all",
-    released: "all", // the watchlist's "Out yet?": released / unreleased (Lists.isReleased)
-};
 // the page's sort menu marks its default
 const DEFAULT_SORT = document.querySelector('#sortDropdown [aria-checked="true"]')?.dataset.sort ?? "name";
 let currentSort = DEFAULT_SORT;
@@ -29,18 +16,12 @@ let currentSort = DEFAULT_SORT;
 // ---------- the view in the URL: search, sort, filters and which view (js/views.js), so Back, a refresh or a shared
 // link land on the same view, e.g. /watchlist?type=film&runtime=under-90 ----------
 
-const URL_FILTERS = { type: "type", genre: "genre", rating: "rating", format: "physicalFormat", special: "special", runtime: "runtime", decade: "decade", tag: "tag", lang: "language", watches: "watchCount", out: "released" };
 const VIEW_KEY = `display:${LIST === "watchlist" ? "watchlist" : "titles"}`; // each page's <head> script reads it too
 
 (function readUrl() {
     const p = new URLSearchParams(location.search);
-    for (const [param, key] of Object.entries(URL_FILTERS)) if (p.get(param)) activeFilters[key] = p.get(param).toLowerCase();
     const sortOption = p.get("sort") && document.querySelector(`#sortDropdown [data-sort="${CSS.escape(p.get("sort"))}"]`);
-    if (sortOption) {
-        currentSort = sortOption.dataset.sort;
-        document.getElementById("sortButtonText").textContent = sortOption.textContent;
-        document.querySelectorAll("#sortDropdown [data-sort]").forEach((o) => o.setAttribute("aria-checked", String(o === sortOption)));
-    }
+    if (sortOption) markSort(sortOption);
     if (p.get("q")) document.getElementById("searchBox").value = p.get("q");
     // the view switch remembers its choice in this browser; a link's choice wins
     if (p.get("view") in Views.LIST)
@@ -49,9 +30,6 @@ const VIEW_KEY = `display:${LIST === "watchlist" ? "watchlist" : "titles"}`; // 
         } catch {
             // storage unavailable: the stage it is
         }
-    if (!["all", "released", "unreleased"].includes(activeFilters.released)) activeFilters.released = "all";
-    if (!/^(all|\d+|over[12])$/.test(activeFilters.watchCount)) activeFilters.watchCount = "all"; // a count, "over1"/"over2" (more than once/twice), or nothing
-    updateFilterCount();
 })();
 
 let urlTimer = null;
@@ -61,8 +39,8 @@ function writeUrl({ now = false } = {}) {
     const p = new URLSearchParams(location.search);
     const set = (k, v, fallback) => (v && v !== fallback ? p.set(k, v) : p.delete(k));
     set("q", document.getElementById("searchBox").value.trim(), "");
-    set("sort", currentSort, DEFAULT_SORT);
-    for (const [param, key] of Object.entries(URL_FILTERS)) set(param, activeFilters[key], "all");
+    set("sort", currentSort, view.get() === "grid" ? "name" : DEFAULT_SORT);
+    filters.write(p);
     set("view", view.get(), "stage"); // only called once the page is loaded, so view exists
     history.replaceState(history.state, "", location.pathname + (p.size ? `?${p}` : "") + location.hash);
 }
@@ -165,12 +143,6 @@ function showSuccess(message, action) {
     successEl._timer = setTimeout(() => successEl.classList.add("hidden"), action ? 8000 : 3000);
 }
 
-function toggleFilters() {
-    const filtersSection = document.getElementById("filtersSection");
-    const open = filtersSection.classList.toggle("hidden") === false;
-    document.getElementById("filterToggle").setAttribute("aria-expanded", String(open));
-}
-
 function showLoading(show) {
     const overlay = document.getElementById("loadingOverlay");
     overlay.classList.toggle("hidden", !show);
@@ -188,7 +160,7 @@ async function loadTitles({ quiet = false } = {}) {
         window.TitleEditor?.refreshReleases((id) => everything.find((r) => r.id === id));
 
         displayStats();
-        createFilters();
+        filters.load();
         applyFilters();
         return true;
     } catch (error) {
@@ -257,16 +229,6 @@ function displayStats() {
         .join("");
 }
 
-function filterButton(category, value, label) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "chip";
-    btn.setAttribute("aria-pressed", String(activeFilters[category] === value));
-    btn.textContent = label;
-    btn.onclick = (e) => setFilter(category, value, e.currentTarget);
-    return btn;
-}
-
 // Unique values across rows, case-insensitive, keeping the first spelling seen.
 function uniqueValues(getList) {
     const map = new Map();
@@ -279,189 +241,157 @@ function uniqueValues(getList) {
     return [...map.entries()].sort((a, b) => a[1].localeCompare(b[1]));
 }
 
-function createFilters() {
-    const fill = (id, category, entries) => {
-        const container = document.getElementById(id);
-        if (!container) return; // the watchlist has no rating, format or special filters
-        container.innerHTML = "";
-        for (const [value, label] of entries) container.appendChild(filterButton(category, value, label));
-    };
-
-    fill("typeFilters", "type", [["all", "All"], ["film", "Film"], ["series", "Series"]]);
-    fill("genreFilters", "genre", [["all", "All"], ...uniqueValues((r) => r.genres)]);
-    fill("ratingFilters", "rating", ["All", "10", "9-10", "8-9", "7-8", "<7"].map((r) => [r.toLowerCase(), r]));
-    fill("runtimeFilters", "runtime", RUNTIMES.map(([value, label]) => [value, label]));
-    // only the decades this list has titles from (and the chosen one, which may have come from a link)
-    const hasDecade = ([value, , test]) =>
-        value === "all" || value === activeFilters.decade || allData.some((r) => r.releaseYear && test(r.releaseYear));
-    fill("decadeFilters", "decade", DECADES.filter(hasDecade).map(([value, label]) => [value, label]));
-    // your own tags, and the languages they're in (most titles first): groups with nothing to pick stay hidden
-    const tags = uniqueValues((r) => r.tags ?? []);
-    fill("tagFilters", "tag", [["all", "All"], ...tags.map(([value, label]) => [value, `#${label}`])]);
-    document.getElementById("tagFilters")?.closest(".filter-group").classList.toggle("hidden", tags.length === 0);
-    const languages = new Map();
-    for (const r of allData) if (r.originalLanguage) languages.set(r.originalLanguage, (languages.get(r.originalLanguage) ?? 0) + 1);
-    const byCount = [...languages].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-    fill("languageFilters", "language", [["all", "All"], ...byCount.map(([code, n]) => [code, `${TitleModal.languageName(code)} (${n})`])]);
-    document.getElementById("languageFilters")?.closest(".filter-group").classList.toggle("hidden", byCount.length < 2);
-    // how many times you've watched them: a chip for each count your titles have (and the chosen one, from a link)
-    const times = new Map();
-    for (const r of allData) times.set(r.watchCount || 0, (times.get(r.watchCount || 0) ?? 0) + 1);
-    if (/^\d+$/.test(activeFilters.watchCount) && !times.has(Number(activeFilters.watchCount))) times.set(Number(activeFilters.watchCount), 0);
-    const timesLabel = (n) => (n === 0 ? "Not seen" : n === 1 ? "Once" : n === 2 ? "Twice" : `${n}×`);
-    const byTimes = [...times].sort((a, b) => a[0] - b[0]);
-    // "More than once/twice": those counts together, when that's more than a single chip already shows
-    const moreThan = [
-        [1, "More than once"],
-        [2, "More than twice"],
-    ]
-        .filter(([n]) => byTimes.filter(([t]) => t > n).length > 1 || activeFilters.watchCount === `over${n}`)
-        .map(([n, label]) => [`over${n}`, `${label} (${allData.filter((r) => r.watchCount > n).length})`]);
-    fill("watchCountFilters", "watchCount", [["all", "All"], ...moreThan, ...byTimes.map(([n, c]) => [String(n), `${timesLabel(n)} (${c})`])]);
-    document.getElementById("watchCountFilters")?.closest(".filter-group").classList.toggle("hidden", byTimes.length < 2);
-    // out yet? (the watchlist): both groups' counts, so you can see how much is still to come
-    const released = allData.filter((r) => Lists.isReleased(r)).length;
-    fill("releasedFilters", "released", [
-        ["all", "All"],
-        ["released", `Released (${released})`],
-        ["unreleased", `Unreleased (${allData.length - released})`],
-    ]);
-    fill("physicalFormatFilters", "physicalFormat", [["all", "All"], ...uniqueValues((r) => r.releases.map(Shelf.label))]);
-    fill(
-        "specialFilters",
-        "special",
-        (IS_WATCHLIST
-            ? ["All", "On the shelf", "Not on the shelf", "Seen before"]
-            : ["All", "Watched w/ Bogdan", "Not w/ Bogdan", "Seen in cinema", "Physical Copy", "High Rewatch"]
-        ).map((s) => [s.toLowerCase(), s]),
-    );
-}
-
-// Length bands (a series by its episode length). Titles without a runtime only show under "All".
+// Length bands (a series by its episode length). Titles without a runtime only show with no length chosen.
 const RUNTIMES = [
-    ["all", "All", () => true],
     ["under-90", "Under 1h30", (m) => m < 90],
     ["90-120", "1h30–2h", (m) => m >= 90 && m <= 120],
     ["120-150", "2h–2h30", (m) => m > 120 && m <= 150],
     ["over-150", "Over 2h30", (m) => m > 150],
 ];
 
-// Release decades. Titles without a release year only show under "All".
+// Release decades. Titles without a release year only show with no decade chosen.
 const DECADES = [
-    ["all", "All", () => true],
     ...[2020, 2010, 2000, 1990, 1980].map((d) => [`${d}s`, `${d}s`, (y) => y >= d && y < d + 10]),
     ["older", "Before 1980", (y) => y < 1980],
 ];
 
-function setFilter(category, value, button) {
-    activeFilters[category] = value;
-
-    document
-        .querySelectorAll(`#${category}Filters button`)
-        .forEach((btn) => btn.setAttribute("aria-pressed", String(btn === button)));
-
-    updateFilterCount();
-    applyFilters();
-    writeUrl({ now: true });
+// How many times you've watched them: an option for each count your titles have, and "More than once/twice"
+// for those counts together, when that's more than a single option already shows.
+function watchCountOptions() {
+    const times = [...new Set(allData.map((r) => r.watchCount || 0))].sort((a, b) => a - b);
+    const moreThan = [
+        ["over1", "More than once"],
+        ["over2", "More than twice"],
+    ].filter((_, i) => times.filter((t) => t > i + 1).length > 1);
+    return [...moreThan, ...times.map((n) => [String(n), watchCountName(n)])];
 }
+const watchCountName = (n) => (n === 0 ? "Not seen" : n === 1 ? "Once" : n === 2 ? "Twice" : `${n}×`);
 
-// "Filters (2)", and the Clear filters button while any are on
-function updateFilterCount() {
-    const active = Object.values(activeFilters).filter((v) => v !== "all").length;
-    document.getElementById("filterCount").textContent = active ? `(${active})` : "";
-    document.getElementById("clearFilters")?.classList.toggle("hidden", !active);
-}
+// What you rated them. 11 is off the scale: the all-time favourites. Titles with no rating only show with none chosen.
+const RATINGS = [
+    ["<7", "Rated under 7", (r) => r < 7, "<7"],
+    ["7-8", "Rated 7", (r) => r >= 7 && r < 8, "7"],
+    ["8-9", "Rated 8", (r) => r >= 8 && r < 9, "8"],
+    ["9", "Rated 9", (r) => r >= 9 && r < 10, "9"],
+    ["10", "Rated 10", (r) => r === 10, "10"],
+    ["11", "Rated 11, the favourites", (r) => r > 10, "11"],
+];
 
-// Every filter back to All (the search and the sort stay as they are).
-function clearFilters() {
-    for (const key of Object.keys(activeFilters)) activeFilters[key] = "all";
-    createFilters(); // the chips, pressed as they are now
-    updateFilterCount();
-    applyFilters();
-    writeUrl({ now: true });
-}
+// A group made of bands: [value, label, test]
+const band = (bands, of) => ({
+    options: () => bands.map(([v, l, , short]) => [v, l, short]),
+    test: (row, value) => of(row) != null && bands.find(([v]) => v === value)[2](of(row)),
+});
+// A yes-or-no group, under the "special" name in the address that these four always had
+const special = (key, label, options, more = {}) => ({
+    key,
+    label,
+    param: "special",
+    look: options.length === 2 ? "pair" : undefined,
+    ...more,
+    values: options.map(([v]) => v),
+    options: () => options.map(([v, l, , short]) => [v, l, short]),
+    test: (row, value) => options.find(([v]) => v === value)[2](row),
+});
+
+const FILTER_GROUPS = {
+    genre: { key: "genre", label: "Genre", byCount: true, options: () => uniqueValues((r) => r.genres), test: (r, v) => r.genres.some((g) => g.toLowerCase() === v) },
+    released: {
+        key: "released",
+        param: "out",
+        label: "Out yet?",
+        look: "pair",
+        pin: true,
+        options: () => [["released", "Out now"], ["unreleased", "Not out yet"]],
+        test: (r, v) => Lists.isReleased(r) === (v === "released"),
+    },
+    runtime: { key: "runtime", label: "Length", ...band(RUNTIMES, (r) => r.runtime || null) },
+    decade: {
+        key: "decade",
+        label: "Released",
+        ...band(DECADES, (r) => r.releaseYear || null),
+        // only the decades this list has titles from (and one from a link)
+        options: () => DECADES.filter(([, , test]) => allData.some((r) => r.releaseYear && test(r.releaseYear))).map(([v, l]) => [v, l]),
+        known: (v) => DECADES.some(([d]) => d === v),
+    },
+    rating: { key: "rating", label: "Your rating", pin: true, look: "score", alias: { "9-10": ["9", "10"] }, ...band(RATINGS, (r) => r.rating) },
+    bogdan: special("bogdan", "Bogdan", [
+        ["watched w/ bogdan", "With Bogdan", (r) => r.withBogdan, "With"],
+        ["not w/ bogdan", "Without Bogdan", (r) => !r.withBogdan, "Without"],
+    ], { pin: true }),
+    cinema: special("cinema", "Seen in the cinema", [
+        ["seen in cinema", "Seen in the cinema", (r) => r.watchedInCinema, "Yes"],
+        ["not in cinema", "Not in the cinema", (r) => !r.watchedInCinema, "No"],
+    ]),
+    shelf: special("shelf", "On the shelf", [
+        [IS_WATCHLIST ? "on the shelf" : "physical copy", "On the shelf", (r) => r.releases.length > 0, "Yes"],
+        ["not on the shelf", "Not on the shelf", (r) => !r.releases.length, "No"],
+    ]),
+    seen: special("seen", "Seen before", [
+        ["seen before", "Seen before", (r) => r.watchCount > 0, "Yes"],
+        ["not seen before", "Not seen yet", (r) => !r.watchCount, "No"],
+    ]),
+    rewatch: special("rewatch", "Rewatch", [["high rewatch", "High rewatch", (r) => (r.rewatchPotential ?? 0) >= 9]]),
+    format: { key: "format", label: "Format", options: () => uniqueValues((r) => r.releases.map(Shelf.label)), test: (r, v) => r.releases.some((x) => Shelf.label(x).toLowerCase() === v) },
+    watches: {
+        key: "watches",
+        label: "Times watched",
+        options: watchCountOptions,
+        known: (v) => /^(\d+|over[12])$/.test(v),
+        name: (v) => (v === "over1" ? "More than once" : v === "over2" ? "More than twice" : watchCountName(Number(v))),
+        test: (r, v) => (v.startsWith("over") ? r.watchCount > Number(v.slice(4)) : (r.watchCount || 0) === Number(v)),
+        when: () => new Set(allData.map((r) => r.watchCount || 0)).size > 1,
+    },
+    type: { key: "type", label: "Type", look: "pair", options: () => [["film", "Films"], ["series", "Series"]], test: (r, v) => r.type.toLowerCase() === v },
+    language: {
+        key: "language",
+        param: "lang",
+        label: "Language",
+        byCount: true,
+        options: () => uniqueValues((r) => [r.originalLanguage].filter(Boolean)).map(([v]) => [v, TitleModal.languageName(v)]),
+        test: (r, v) => r.originalLanguage === v,
+        when: () => new Set(allData.map((r) => r.originalLanguage).filter(Boolean)).size > 1,
+    },
+    tag: {
+        key: "tag",
+        label: "Your tags",
+        options: () => uniqueValues((r) => r.tags ?? []).map(([v, l]) => [v, `#${l}`]),
+        test: (r, v) => (r.tags ?? []).some((t) => t.toLowerCase() === v),
+        when: () => allData.some((r) => r.tags?.length),
+    },
+};
+
+// In the order the panel shows them
+const filters = Filters.create({
+    groups: (IS_WATCHLIST
+        ? ["released", "genre", "runtime", "decade", "type", "shelf", "seen", "language", "tag"]
+        : ["rating", "bogdan", "genre", "runtime", "decade", "cinema", "shelf", "format", "watches", "type", "language", "tag", "rewatch"]
+    ).map((key) => ({ ...FILTER_GROUPS[key], fold: true })), // links have always worked in any case
+    rows: () => allData,
+    text: (row) => matchesSearch(row),
+    noun: ["title", "titles"],
+    onChange() {
+        applyFilters();
+        writeUrl({ now: true });
+    },
+});
+filters.read(new URLSearchParams(location.search));
 
 function applyFilters() {
-    filteredData = allData.filter((row) => {
-        if (activeFilters.type !== "all" && row.type.toLowerCase() !== activeFilters.type) return false;
-
-        if (activeFilters.genre !== "all" && !row.genres.some((g) => g.toLowerCase() === activeFilters.genre))
-            return false;
-
-        if (activeFilters.rating !== "all") {
-            const rating = row.rating ?? 0;
-            if (activeFilters.rating === "10" && rating !== 10) return false;
-            if (activeFilters.rating === "9-10" && (rating < 9 || rating > 10)) return false;
-            if (activeFilters.rating === "8-9" && (rating < 8 || rating >= 9)) return false;
-            if (activeFilters.rating === "7-8" && (rating < 7 || rating >= 8)) return false;
-            if (activeFilters.rating === "<7" && rating >= 7) return false;
-        }
-
-        if (activeFilters.runtime !== "all") {
-            const band = RUNTIMES.find(([v]) => v === activeFilters.runtime);
-            if (!row.runtime || (band && !band[2](row.runtime))) return false;
-        }
-
-        if (activeFilters.released !== "all" && Lists.isReleased(row) !== (activeFilters.released === "released")) return false;
-
-        if (activeFilters.tag !== "all" && !(row.tags ?? []).some((t) => t.toLowerCase() === activeFilters.tag)) return false;
-
-        if (activeFilters.language !== "all" && row.originalLanguage !== activeFilters.language) return false;
-
-        if (activeFilters.watchCount !== "all") {
-            const over = /^over(\d)$/.exec(activeFilters.watchCount);
-            if (over ? !(row.watchCount > Number(over[1])) : (row.watchCount || 0) !== Number(activeFilters.watchCount)) return false;
-        }
-
-        if (activeFilters.decade !== "all") {
-            const band = DECADES.find(([v]) => v === activeFilters.decade);
-            if (!row.releaseYear || (band && !band[2](row.releaseYear))) return false;
-        }
-
-        if (
-            activeFilters.physicalFormat !== "all" &&
-            !row.releases.some((r) => Shelf.label(r).toLowerCase() === activeFilters.physicalFormat)
-        )
-            return false;
-
-        switch (activeFilters.special) {
-            case "watched w/ bogdan":
-                if (!row.withBogdan) return false;
-                break;
-            case "not w/ bogdan":
-                if (row.withBogdan) return false;
-                break;
-            case "seen in cinema":
-                if (!row.watchedInCinema) return false;
-                break;
-            case "physical copy":
-            case "on the shelf":
-                if (row.releases.length === 0) return false;
-                break;
-            case "not on the shelf":
-                if (row.releases.length > 0) return false;
-                break;
-            case "seen before":
-                if (!row.watchCount) return false;
-                break;
-            case "high rewatch":
-                if ((row.rewatchPotential ?? 0) < 9) return false;
-                break;
-        }
-
-        return true;
-    });
-
+    filteredData = allData.filter(filters.matches);
     sortCards();
 }
 
+function matchesSearch(row) {
+    const q = document.getElementById("searchBox").value.toLowerCase().trim();
+    return !q || row._search.includes(q);
+}
+
 function filterCards() {
-    const searchTerm = document.getElementById("searchBox").value.toLowerCase().trim();
     if (allData.length) writeUrl();
-    const filtered = searchTerm ? filteredData.filter((row) => row._search.includes(searchTerm)) : filteredData;
-    document.getElementById("resultCount").textContent =
-        filtered.length === allData.length ? "" : `${filtered.length} of ${allData.length}`;
+    const filtered = filteredData.filter(matchesSearch);
     displayCards(filtered);
+    filters.count(filtered.length, allData.length);
 }
 
 // ---------- sorting ----------
@@ -475,12 +405,16 @@ function toggleSortDropdown() {
     setSortMenu(document.getElementById("sortDropdown").classList.contains("hidden"));
 }
 
-function selectSort(element) {
+function markSort(element) {
     currentSort = element.dataset.sort;
     document.getElementById("sortButtonText").textContent = element.textContent;
     document
         .querySelectorAll("#sortDropdown [data-sort]")
         .forEach((opt) => opt.setAttribute("aria-checked", String(opt === element)));
+}
+
+function selectSort(element) {
+    markSort(element);
     setSortMenu(false);
     Stage.reset(); // a new order starts from its first title
     Views.reset();
@@ -600,10 +534,24 @@ const titleColumns = [
     { key: "cinema", label: "Cinema", value: (r) => (r.watchedInCinema ? "Yes" : "") },
     { key: "rewatch", label: "Rewatch", value: (r) => r.rewatchPotential, num: true },
 ];
-const view = Shelf.viewToggle(document.getElementById("viewToggle"), () => filterCards(), {
+const view = Shelf.viewToggle(document.getElementById("viewToggle"), (v) => { sortForView(v); sortCards(); }, {
     key: VIEW_KEY,
     views: Views.options("stage"),
 });
+
+// Covers go by name, whatever the sort was; leaving them brings that back, unless another was picked meanwhile
+let lastView = view.get(), sortBeforeCovers = DEFAULT_SORT;
+function sortForView(v) {
+    const was = lastView;
+    lastView = v;
+    if (v === was || (v !== "grid" && was !== "grid")) return;
+    if (v === "grid") sortBeforeCovers = currentSort;
+    else if (currentSort !== "name") return;
+    markSort(document.querySelector(`#sortDropdown [data-sort="${v === "grid" ? "name" : sortBeforeCovers}"]`));
+    Stage.reset();
+    Views.reset();
+}
+if (lastView === "grid" && !new URLSearchParams(location.search).get("sort")) markSort(document.querySelector('#sortDropdown [data-sort="name"]'));
 
 // Bring a title into view behind its popup: onto the stage, or scrolled to in the other views.
 function showInView(row) {
@@ -633,7 +581,7 @@ function displayCards(data) {
     const grid = document.getElementById("cardsGrid");
     shownRows = data;
     const v = view.get();
-    document.documentElement.dataset.banner = Views.isSlim(v) ? "slim" : "full"; // css/stage.css
+    Views.setBanner(v);
     const own = data.length > 0 && v !== "grid" && v !== "table"; // drawn by stage.js or views.js
     grid.classList.toggle("is-view", own);
     if (own) {
@@ -663,7 +611,7 @@ function displayCards(data) {
 
     if (data.length === 0) {
         grid.innerHTML = allData.length
-            ? `<div class="empty"><h2>Nothing matches</h2><p class="muted">Try a shorter search or clear some filters.</p>${Object.values(activeFilters).some((v) => v !== "all") ? `<button type="button" class="btn" onclick="clearFilters()">Clear all filters</button>` : ""}</div>`
+            ? `<div class="empty"><h2>Nothing matches</h2><p class="muted">Try a shorter search or clear some filters.</p>${filters.anyOn() ? `<button type="button" class="btn" onclick="filters.clear()">Clear filters</button>` : ""}</div>`
             : IS_WATCHLIST
               ? `<div class="empty"><h2>Nothing on your watchlist</h2><p class="muted">Add the films and series you want to watch, and mark them as watched from here.</p></div>`
               : "";

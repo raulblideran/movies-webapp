@@ -955,14 +955,14 @@
         const el = document.getElementById("statsFilters");
         const opt = (y, sel) => `<option value="${y}"${y === sel ? " selected" : ""}>${y}</option>`;
         el.innerHTML = `
-            <div class="chips" role="group" aria-label="Type">
-                ${[["all", "Everything"], ["Film", "Films"], ["Series", "Series"]].map(([v, l]) => `<button type="button" class="chip" data-type="${v}" aria-pressed="${filter.type === v}">${l}</button>`).join("")}
+            <div class="segmented" role="group" aria-label="Type">
+                ${[["all", "Everything"], ["Film", "Films"], ["Series", "Series"]].map(([v, l]) => `<button type="button" data-type="${v}" aria-pressed="${filter.type === v}">${l}</button>`).join("")}
             </div>
-            <label class="stats-range"><span class="label">First watched from</span>
-                <select class="input" data-year="from">${years.map((y) => opt(y, filter.from ?? years[0])).join("")}</select></label>
-            <label class="stats-range"><span class="label">to</span>
-                <select class="input" data-year="to">${years.map((y) => opt(y, filter.to ?? years[years.length - 1])).join("")}</select></label>
-            <button type="button" class="btn btn-small" id="resetFilters">Reset</button>
+            <div class="stats-years"><span>First watched</span>
+                <select class="input" data-year="from" aria-label="First watched from">${years.map((y) => opt(y, filter.from ?? years[0])).join("")}</select>
+                <span>to</span>
+                <select class="input" data-year="to" aria-label="First watched up to">${years.map((y) => opt(y, filter.to ?? years[years.length - 1])).join("")}</select></div>
+            <button type="button" class="link" id="resetFilters">Clear filters</button>
             <span class="result-count" id="statsCount" aria-live="polite"></span>`;
         el.querySelectorAll("[data-type]").forEach((b) =>
             b.addEventListener("click", () => {
@@ -1017,6 +1017,9 @@
         target = tabs.collection.draws = [];
         heroStats(F);
         const count = document.getElementById("statsCount");
+        const years = all.map((r) => r.fy).filter((y) => y != null);
+        const on = filter.type !== "all" || (filter.from ?? 0) > Math.min(...years) || (filter.to ?? Infinity) < Math.max(...years);
+        document.getElementById("resetFilters")?.classList.toggle("hidden", !on);
         if (count) count.textContent = F.length === all.length ? `All ${plural(all.length, "title")}` : `${fmt(F.length)} of ${plural(all.length, "title")}`;
         document.getElementById("statsRoot").innerHTML = F.length
             ? [goalSection(), kpis(F), timeSection(F), ratingSection(F), crowdSection(F), genreSection(F), originSection(F), peopleSection(F), collectionSection(F), rewatchSection(F), bogdanSection(F), eraSection(F), lengthSection(F), seriesSection(F), recordsSection(F), qualitySection(F)].join("")

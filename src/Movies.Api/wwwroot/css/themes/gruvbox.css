@@ -14,7 +14,7 @@
     --raised: #504945;
     --ink: #ebdbb2;
     --ink-2: #d5c4a1;
-    --ink-3: #a89984;
+    --ink-3: #c1b194;
     --line: #504945;
     --line-strong: #7c6f64;
     --accent: #fabd2f;
@@ -66,12 +66,8 @@
 
 /* Pinned to the window: bg0 at the top sinking to the harder bg0_h below, a yellow glow from the
    top left and a teal one low on the left. */
-[data-theme="gruvbox"] body {
-    background:
-        radial-gradient(100% 70% at 0% 0%, rgba(215, 153, 33, 0.12), transparent 70%) fixed,
-        radial-gradient(80% 60% at 0% 100%, rgba(69, 133, 136, 0.18), transparent 70%) fixed,
-        linear-gradient(180deg, #282828 0%, #1d2021 85%) fixed,
-        #1d2021;
+[data-theme="gruvbox"] body::before {
+    background-image: url("../../img/bg/gruvbox.webp");
 }
 
 /* ---------- the top bar is Vim's tabline: one buffer per page ---------- */

@@ -11,7 +11,7 @@
     --raised: #2c1d4a;
     --ink: #f3e9c6;
     --ink-2: #d6c8a4;
-    --ink-3: #a99b7c;
+    --ink-3: #c2b492;
     --line: rgba(243, 233, 198, 0.15);
     --line-strong: rgba(122, 199, 79, 0.45);
     --accent: #7ac74f;
@@ -53,6 +53,10 @@
 
 [data-theme="hocus-pocus"] body {
     line-height: 1.6;
+}
+
+[data-theme="hocus-pocus"] body::before {
+    background-image: url("../../img/bg/hocus-pocus.webp");
 }
 
 [data-theme="hocus-pocus"] .topbar {

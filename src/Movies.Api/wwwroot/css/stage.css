@@ -1,7 +1,7 @@
 /* The stage (js/stage.js): one title at a time, its artwork across the whole window, over a strip of covers.
    Everything here is drawn from the theme's tokens; a theme's own file dresses it further (.stage-text,
-   .strip-track, .strip-item). html[data-banner] is "slim" for the views that want the
-   room (js/views.js isSlim) and "full" for Covers and Table. */
+   .strip-track, .strip-item). html[data-banner] is "full" for Covers and Table in
+   a window bigger than a 1080p screen, or on a phone, and "slim" everywhere else (js/views.js setBanner). */
 
 /* ---------- the banner becomes a masthead, so the stage fits under it. Gruvbox lays out its own ---------- */
 
@@ -73,8 +73,17 @@ html[data-banner="slim"]:where(:not([data-theme="gruvbox"])) .stat dt {
     white-space: nowrap;
 }
 
-html[data-banner="slim"] .toolbar {
+html[data-banner="slim"][data-layout="view"] .toolbar {
     margin-bottom: 0;
+}
+
+/* the same height in every theme, with room to see the picture (GTA VI's, which its logo needs). A short window
+   keeps it as low as the words allow */
+@media (min-width: 641px) and (min-height: 821px) {
+    html[data-banner="slim"][data-layout] .hero {
+        box-sizing: border-box;
+        min-height: 146px;
+    }
 }
 
 /* ---------- the stage ---------- */
@@ -89,14 +98,14 @@ html[data-banner="slim"] .toolbar {
     display: flex;
     flex-direction: column;
     isolation: isolate;
-    min-height: clamp(560px, calc(100svh - 246px), 900px);
+    min-height: clamp(560px, calc(100svh - 272px), 900px);
 }
 
 /* edge to edge: the page column is centred, so these offsets land on the window's edges */
 .stage-art,
 .stage-shade {
     position: absolute;
-    inset: 0 calc(50% - 50vw);
+    inset: 0 calc(50% - var(--win) / 2);
     z-index: -1;
     overflow: hidden;
     pointer-events: none;
@@ -104,7 +113,13 @@ html[data-banner="slim"] .toolbar {
 
 .stage-art {
     z-index: -2;
-    background: var(--bg);
+}
+
+/* both fade out behind the covers, into the page's own background */
+.stage-art,
+.stage-shade {
+    -webkit-mask-image: linear-gradient(#000 66%, rgba(0, 0, 0, 0.55) 78%, transparent 92%);
+    mask-image: linear-gradient(#000 66%, rgba(0, 0, 0, 0.55) 78%, transparent 92%);
 }
 
 .stage-art img {
@@ -246,7 +261,7 @@ html[data-banner="slim"] .toolbar {
 
 .stage-strip {
     position: relative;
-    margin: 0 calc(50% - 50vw);
+    margin: 0 calc(50% - var(--win) / 2);
 }
 
 .strip {
@@ -265,7 +280,7 @@ html[data-banner="slim"] .toolbar {
     gap: 12px;
     width: max-content;
     min-width: 100%;
-    padding: 34px max(24px, calc(50vw - 816px)) 12px;
+    padding: 34px max(24px, calc(var(--win) / 2 - 816px)) 12px max(24px, calc(var(--win) / 2 - 816px));
 }
 
 .strip-item {
@@ -478,9 +493,12 @@ html[data-banner="slim"] .toolbar {
     html[data-banner="slim"]:where(:not([data-theme="gruvbox"])) .hero-tagline {
         display: none;
     }
+}
+
+@media (max-height: 940px) and (min-width: 641px) {
     .stage {
         --strip-cover: 72px;
-        min-height: 480px;
+        min-height: clamp(480px, calc(100svh - 272px), 900px);
     }
     .stage-text {
         padding-block: 12px 4px;
@@ -545,9 +563,9 @@ html[data-banner="slim"] .toolbar {
         flex: 1 1 0;
         min-width: 0;
     }
-    /* the watchlist has a fourth button (Pick for me): the sort takes a line of its own */
+    /* the watchlist has a fourth button (Pick for me): the sort shares a line with Filters only */
     html[data-banner] .toolbar-row:has(> #pickButton) > .menu-wrap:has(#sortButton) {
-        flex-basis: 100%;
+        flex-basis: calc(100% - 130px);
     }
     .toolbar-row > .release-sort :is(.input, .select, .select-wrap, .dropdown-button) {
         width: 100%;
@@ -564,9 +582,6 @@ html[data-banner="slim"] .toolbar {
         overflow: hidden;
         font-size: 0;
     }
-    #filterCount:empty {
-        display: none;
-    }
     #sortButtonText {
         overflow: hidden;
         font-size: 13px;
@@ -574,9 +589,6 @@ html[data-banner="slim"] .toolbar {
     }
     #sortButton .caret {
         font-size: 11px;
-    }
-    html[data-banner] .toolbar-row > #filterToggle {
-        flex: none;
     }
     .btn-prefix {
         display: none;

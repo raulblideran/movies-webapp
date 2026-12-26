@@ -9,7 +9,7 @@
     --raised: #45111a;
     --ink: #f7ede4;
     --ink-2: #d2b3ae;
-    --ink-3: #9a7671;
+    --ink-3: #c2a29d;
     --line: rgba(255, 200, 97, 0.16);
     --line-strong: rgba(255, 200, 97, 0.38);
     --accent: #ffc861;
@@ -89,17 +89,38 @@ html {
     scrollbar-color: color-mix(in srgb, var(--ink) 30%, transparent) transparent;
 }
 
+/* the filters' column (css/filters.css) takes its width off the page */
+html {
+    --filters-w: 0px;
+    --win: calc(100vw - var(--filters-w));
+}
+
 body {
     margin: 0;
     min-height: 100vh;
+    padding-left: var(--filters-w);
     display: flex;
     flex-direction: column;
-    background: radial-gradient(120% 70% at 50% 0%, var(--bg-2) 0%, var(--bg) 62%) fixed, var(--bg);
     color: var(--ink);
     font-family: var(--font-body);
     font-size: 16px;
     line-height: 1.5;
     overflow-x: clip;
+}
+
+html {
+    background: var(--bg);
+}
+
+/* Behind every page: soft folds of light in the theme's own colours (img/bg, one for each theme). It stays put
+   while the page scrolls. */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: var(--bg) url("../img/bg/house.webp") 50% 50% / cover;
+    pointer-events: none;
 }
 
 img {
@@ -840,7 +861,7 @@ textarea.code {
     content: "";
     position: absolute;
     /* the toolbar is centred in the page, so this offset lands exactly on the window edges */
-    inset: 0 calc(50% - 50vw);
+    inset: 0 calc(50% - var(--win) / 2);
     z-index: -1;
     background: color-mix(in srgb, var(--bg) 88%, transparent);
     backdrop-filter: blur(12px);
@@ -996,35 +1017,10 @@ input[type="search"]::-webkit-search-cancel-button {
     font-weight: 700;
 }
 
-.filters {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 18px 28px;
-    max-width: 1680px;
-    margin: 14px auto 2px;
-    padding-top: 14px;
-    border-top: 1px solid var(--line);
-}
-
-.filter-group h3 {
-    margin-bottom: 8px;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--ink-2);
-}
-
 .chips {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-}
-
-.chips-scroll {
-    max-height: 170px;
-    overflow-y: auto;
-    padding-right: 4px;
-    scrollbar-width: thin;
-    scrollbar-color: var(--accent) transparent;
 }
 
 .chip {
@@ -1287,6 +1283,11 @@ input[type="search"]::-webkit-search-cancel-button {
     line-height: 1.5;
 }
 
+/* on a card the page's background is behind it: a solid ground keeps the word readable */
+:is(.card, .release-card) .tag {
+    background: color-mix(in srgb, var(--tag) 14%, var(--surface-2));
+}
+
 .tag-film {
     --tag: var(--tag-film);
 }
@@ -1309,7 +1310,7 @@ input[type="search"]::-webkit-search-cancel-button {
 .tag-fmt,
 .tag-ed,
 .tag-shop {
-    --tag: color-mix(in oklab, var(--hue, var(--tag-physical)) 72%, var(--ink));
+    --tag: color-mix(in oklab, var(--hue, var(--tag-physical)) 58%, var(--ink));
 }
 
 /* format: Blu-ray blue, 4K black and white like a UHD case, DVD pink */
@@ -4102,23 +4103,6 @@ a.tag-own:focus-visible {
 .stats-filters {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 12px 18px;
-    margin: 0 0 24px;
-    padding: 14px 0;
-    border-bottom: 1px solid var(--line);
-}
-
-.stats-range {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 110px;
-}
-
-.stats-range .label {
-    font-size: 12px;
-    color: var(--ink-3);
 }
 
 .stats-filters .result-count {

@@ -15,9 +15,20 @@
     const esc = (v) => Shelf.esc(v);
     const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 
-    // Every view the switch can offer, and the ones that want the slim banner (html[data-banner], css/stage.css)
+    // Every view the switch can offer
     const LIST = { stage: "Stage", grid: "Covers", spines: "Spines", flow: "Cover flow", wall: "Wall", scenes: "Scenes", table: "Table" };
-    const isSlim = (view) => view !== "grid" && view !== "table";
+
+    // The banner for the view on screen (html[data-banner] and [data-layout], css/stage.css). The page's head has
+    // already set it for the first paint, and says which windows have room for the tall one (tallBanner).
+    let current = null;
+    function setBanner(view = current) {
+        current = view;
+        const sheet = view === "grid" || view === "table", root = document.documentElement.dataset;
+        root.layout = sheet ? "sheet" : "view";
+        root.banner = sheet && tallBanner.matches ? "full" : "slim";
+    }
+    tallBanner.addEventListener("change", () => current && setBanner());
+
     const options = (first) => [first, ...Object.keys(LIST).filter((v) => v !== first)].map((v) => [v, LIST[v]]);
 
     const titles = {
@@ -227,7 +238,7 @@
     }
 
     window.Views = {
-        LIST, options, isSlim, titles, render,
+        LIST, options, setBanner, titles, render,
         has: (view) => view in DRAW,
         reset: () => (flowId = null),
         select(id) {

@@ -1,0 +1,232 @@
+/* Shadow (Sonic the Hedgehog 3): Sonic's rival, so the same page after dark. Black, the red of his quills, and the
+   gold of the rings on his wrists. On the stage the film's title is cut through by a red streak, and the covers
+   stand on the trail his skates burn. Ratings sit in one of his rings. */
+
+@import url("https://fonts.googleapis.com/css2?family=Russo+One&family=Saira:wght@400;600;800&display=swap");
+
+:root[data-theme="shadow"] {
+    --bg: #080506;
+    --bg-2: #2a080c;
+    --surface: #161012;
+    --surface-2: #0c0809;
+    --raised: #241a1c;
+    --ink: #f7f2f2;
+    --ink-2: #d6c9ca;
+    --ink-3: #c2b4b5;
+    --line: rgba(255, 255, 255, 0.14);
+    --line-strong: rgba(240, 48, 58, 0.5);
+    --accent: #ff3b45;
+    --accent-ink: #140204;
+    --accent-2: #b50f1a;
+    --gold: #f2b63c;
+    --gold-ink: #2a1a00;
+    --ok: #63d68a;
+    --warn: #f2b63c;
+    --danger: #ff6a70;
+    --tag-film: #ff8f8a;
+    --tag-series: #7fd6cf;
+    --tag-bogdan: #d9a2ff;
+    --tag-cinema: #8fbcff;
+    --tag-physical: #f2b63c;
+    --tag-rewatch: #8fe08a;
+    --poster-bg: #0c0809;
+    --overlay: rgba(6, 2, 3, 0.86);
+    --focus: #f2b63c;
+    /* chart colours for the stats page, checked for colour-blind separation on --surface */
+    --chart-1: #d95b52;
+    --chart-2: #12799c;
+    --chart-3: #8476e4;
+    --chart-4: #018635;
+    --chart-5: #c35eac;
+    --chart-6: #896a01;
+    --chart-7: #199d95;
+    --hero-shade: linear-gradient(90deg, rgba(8, 5, 6, 0.6) 0%, rgba(8, 5, 6, 0) 42%, rgba(8, 5, 6, 0) 58%, rgba(8, 5, 6, 0.5) 100%), linear-gradient(180deg, transparent 55%, rgba(8, 5, 6, 0.85) 100%);
+
+    --font-display: "Russo One", Impact, sans-serif;
+    --font-body: "Saira", system-ui, sans-serif;
+    --display-weight: 400;
+    --display-case: uppercase;
+    --display-tracking: 0.01em;
+
+    --radius: 6px;
+    --radius-sm: 3px;
+}
+
+[data-theme="shadow"] body::before {
+    background-image: url("../../img/bg/shadow.webp");
+}
+
+[data-theme="shadow"] .topbar {
+    background: #0a0607;
+    border-bottom: 3px solid #d3121e;
+}
+
+[data-theme="shadow"] .topbar-nav a[aria-current="page"] {
+    background: #d3121e;
+    color: #fff;
+}
+
+/* ---------- hero ---------- */
+
+[data-theme="shadow"] .hero {
+    overflow: hidden;
+}
+
+[data-theme="shadow"] .hero-photo {
+    filter: brightness(1.35) saturate(1.1);
+}
+
+[data-theme="shadow"] .marquee,
+[data-theme="shadow"] .marquee-board {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    animation: none;
+    width: min(980px, 100%);
+}
+
+[data-theme="shadow"] .hero-tagline {
+    margin-bottom: 10px;
+    color: var(--gold);
+    font-weight: 600;
+    text-shadow: 0 1px 6px #000;
+}
+
+[data-theme="shadow"] .hero-title {
+    color: #fff;
+    font-size: clamp(36px, 6vw, 78px);
+    line-height: 1.02;
+    text-shadow: 4px 4px 0 #b50f1a, 0 0 30px rgba(0, 0, 0, 0.7);
+    transform: skewX(-8deg);
+}
+
+[data-theme="shadow"] .hero-stats {
+    margin-top: 28px;
+    gap: 8px 30px;
+}
+
+[data-theme="shadow"] .stat dd {
+    color: #fff;
+    text-shadow: 0 1px 3px #000, 0 0 12px #000;
+}
+
+[data-theme="shadow"] .stat dt {
+    color: #ffd9da;
+    text-shadow: 0 1px 3px #000, 0 0 10px #000;
+}
+
+/* ---------- pieces ---------- */
+
+[data-theme="shadow"] .toolbar::before {
+    background: rgba(8, 5, 6, 0.92);
+}
+
+/* a rating in one of the rings he wears: gold, with its two notches */
+[data-theme="shadow"] .rating {
+    -webkit-mask: none;
+    mask: none;
+    display: inline-grid;
+    place-items: center;
+    min-width: 46px;
+    height: 46px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle, #120a0b 0 58%, transparent 60%), conic-gradient(from -8deg, #4a3208 0 16deg, #f2b63c 16deg 60deg, #ffe3a0 90deg, #c4851a 180deg, #4a3208 180deg 196deg, #c4851a 196deg, #f2b63c 300deg, #ffe3a0 330deg, #f2b63c 352deg);
+    color: #fff;
+    font-family: var(--font-display);
+    font-size: 14px;
+    line-height: 1;
+}
+
+[data-theme="shadow"] .rating small {
+    display: none;
+}
+
+/* an 11 takes the rings off */
+[data-theme="shadow"] .rating-gold {
+    background: radial-gradient(circle, #d3121e 0 58%, transparent 60%), conic-gradient(#ff6a3c, #ffd36b, #ff3b45, #ffd36b, #ff6a3c);
+    box-shadow: 0 0 14px rgba(255, 70, 50, 0.7);
+}
+
+[data-theme="shadow"] .rating-large {
+    min-width: 64px;
+    height: 64px;
+    font-size: 21px;
+}
+
+[data-theme="shadow"] .card:hover .card-poster,
+[data-theme="shadow"] .product:hover .product-image {
+    transform: translateY(-6px) skewX(-2deg);
+    box-shadow: 0 0 0 3px #e0141f, -14px 10px 0 -6px rgba(181, 15, 26, 0.6);
+}
+
+[data-theme="shadow"] .modal-title,
+[data-theme="shadow"] .panel-heading,
+[data-theme="shadow"] .empty h2 {
+    text-shadow: 3px 3px 0 #b50f1a;
+}
+
+[data-theme="shadow"] .modal-facts dd.wide,
+[data-theme="shadow"] .modal-note {
+    border-left-color: #e0141f;
+}
+
+[data-theme="shadow"] .leader {
+    border-color: var(--gold);
+}
+
+[data-theme="shadow"] .footer {
+    border-top: 3px solid #d3121e;
+    background: #0a0607;
+}
+
+/* ---------- the stage ---------- */
+
+[data-banner="slim"][data-theme="shadow"] .hero-title {
+    text-shadow: 3px 3px 0 #b50f1a;
+}
+
+[data-theme="shadow"] .stage-title {
+    position: relative;
+    margin-left: 4px;
+    padding: 0.1em 1.3em 0.13em 0;
+    font-style: italic;
+    line-height: 1;
+    color: #fff;
+    animation: sh-cut 0.35s cubic-bezier(0.15, 0.85, 0.25, 1) both;
+}
+
+/* black, edged by the red stripe that runs down his quills */
+[data-theme="shadow"] .stage-title::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 0 -100vw;
+    z-index: -1;
+    background: linear-gradient(90deg, #050304 calc(100% - 40px), #e0141f calc(100% - 40px) calc(100% - 14px), transparent calc(100% - 14px) calc(100% - 7px), #e0141f calc(100% - 7px));
+    transform: skewX(-14deg);
+}
+
+@keyframes sh-cut {
+    from {
+        transform: translateX(-70vw);
+    }
+}
+
+/* the trail from his skates, under the covers */
+[data-theme="shadow"] .strip-track {
+    padding-bottom: 12px;
+    background:
+        linear-gradient(90deg, transparent, #ffd36b 12%, #ff5a2a 45%, #d3121e 80%, transparent) 0 calc(100% - 4px) / 100% 3px no-repeat,
+        radial-gradient(50% 100% at 40% 100%, rgba(255, 60, 40, 0.45), transparent) 0 100% / 100% 26px no-repeat;
+}
+
+[data-theme="shadow"] .strip-item[aria-selected="true"] .strip-cover {
+    box-shadow: 0 0 0 3px #e0141f, 0 0 22px rgba(224, 20, 31, 0.65);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-theme="shadow"] .stage-title {
+        animation: none;
+    }
+}

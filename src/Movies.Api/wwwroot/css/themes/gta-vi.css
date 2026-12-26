@@ -58,10 +58,6 @@
 }
 
 /* the waves stay put while the page scrolls, dimmed on pages with loose text */
-[data-theme="gta-vi"] body {
-    background: none;
-}
-
 [data-theme="gta-vi"] body::before {
     content: "";
     position: fixed;
@@ -115,7 +111,7 @@
 /* ---------- hero: a row of panels with the logo over them, the title and stats underneath ---------- */
 
 [data-theme="gta-vi"] .hero {
-    --side: max(24px, calc(50vw - 816px)); /* the page column's edge */
+    --side: max(24px, calc(var(--win) / 2 - 816px)); /* the page column's edge */
     align-items: end;
     min-height: 0;
     padding: calc(clamp(260px, 23vw, 400px) + 34px) var(--side) 14px;
@@ -277,7 +273,7 @@
     color: #1d0b33;
 }
 
-[data-theme="gta-vi"] :is(.card, .empty, #filtersSection, .flow-caption, .stale-warning, .coming-soon) {
+[data-theme="gta-vi"] :is(.card, .empty, .flow-caption, .stale-warning, .coming-soon) {
     border-radius: var(--radius);
     background: var(--vi-smoke);
 }
@@ -335,11 +331,6 @@
 
 [data-theme="gta-vi"] .empty {
     margin-top: 24px;
-}
-
-[data-theme="gta-vi"] #filtersSection {
-    margin-top: 10px;
-    padding: 14px 16px;
 }
 
 [data-theme="gta-vi"] .flow-caption {

@@ -11,7 +11,7 @@
     --raised: #1c1c1c;
     --ink: #fafafa;
     --ink-2: #d2d2d2;
-    --ink-3: #9a9a9a;
+    --ink-3: #a3a3a3;
     --line: rgba(255, 255, 255, 0.13);
     --line-strong: rgba(255, 255, 255, 0.4);
     --accent: #ffffff;
@@ -49,6 +49,10 @@
 
     --radius: 2px;
     --radius-sm: 2px;
+}
+
+[data-theme="michael-jackson"] body::before {
+    background-image: url("../../img/bg/michael-jackson.webp");
 }
 
 [data-theme="michael-jackson"] .topbar {

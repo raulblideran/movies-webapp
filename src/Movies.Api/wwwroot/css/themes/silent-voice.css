@@ -10,8 +10,8 @@
     --surface-2: #f6fafd;
     --raised: #ffffff;
     --ink: #22324a;
-    --ink-2: #4c5d75;
-    --ink-3: #6f7f95;
+    --ink-2: #3e4c60;
+    --ink-3: #506076;
     --line: rgba(34, 50, 74, 0.12);
     --line-strong: rgba(34, 50, 74, 0.24);
     --accent: #3d7fb3;
@@ -55,8 +55,11 @@
 }
 
 [data-theme="silent-voice"] body {
-    background: linear-gradient(180deg, #bfdcf2 0, #e6f1fa 420px, #f3f8fc 900px) no-repeat, #f3f8fc;
     line-height: 1.65;
+}
+
+[data-theme="silent-voice"] body::before {
+    background-image: url("../../img/bg/silent-voice.webp");
 }
 
 [data-theme="silent-voice"] .topbar {
@@ -209,8 +212,8 @@
     color: var(--gold-ink);
 }
 
-[data-theme="silent-voice"] .chip[aria-pressed="true"] {
-    background: var(--accent);
+[data-theme="silent-voice"] :is(.chip[aria-pressed="true"], .fl-badge) {
+    background: color-mix(in srgb, var(--accent) 90%, #000);
 }
 
 [data-theme="silent-voice"] .leader {
@@ -254,4 +257,10 @@
 /* lettering a step towards the text colour, to read on the tinted chip */
 [data-theme="silent-voice"] :is(.tag-bogdan, .tag-cinema) {
     color: color-mix(in srgb, var(--tag) 60%, var(--ink));
+}
+
+/* deeper lettering for the small labels, on the pastel sky */
+[data-theme="silent-voice"] .card :is(.tag-film, .tag-rewatch),
+[data-theme="silent-voice"] .tag-steelbook {
+    color: color-mix(in oklab, var(--tag) 72%, var(--ink));
 }

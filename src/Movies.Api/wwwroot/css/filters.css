@@ -1,0 +1,727 @@
+/* The filters (js/filters.js): a panel from the Filters button. It's a sidebar beside the results, a drawer on a
+   narrower window and a sheet on a phone, with the same insides. Drawn from the theme's tokens; the buttons are
+   .btn, so a theme's own carry over. */
+
+/* ---------- the button ---------- */
+
+.fl-icon,
+.fl-chevron,
+.fl-head svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.toolbar .btn.is-on,
+.toolbar #filterToggle[aria-expanded="true"] {
+    border-color: var(--accent);
+    background-color: color-mix(in srgb, var(--accent) 18%, var(--surface-2));
+    color: var(--ink);
+}
+
+.fl-badge {
+    display: inline-block;
+    min-width: 19px;
+    padding: 1px 5px;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 17px;
+    text-align: center;
+    text-shadow: none;
+    font-variant-numeric: tabular-nums;
+}
+
+.fl-lead {
+    display: flex;
+    flex: none;
+    gap: 6px;
+}
+
+#filterToggle {
+    position: relative;
+}
+
+/* on the button's corner, where it takes no room */
+#filterToggle .fl-badge {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+}
+
+.fl-said,
+#clearFilters {
+    display: none;
+}
+
+/* room to say what's on, and to clear it, while the panel isn't there for both */
+@media (min-width: 1240px) {
+    html:not(.has-filters) .fl-said {
+        display: block;
+        max-width: 170px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    html:not(.has-filters) .fl-word:has(+ .fl-said) {
+        display: none;
+    }
+    html:not(.has-filters) #clearFilters:not([hidden]) {
+        display: inline-flex;
+        padding-inline: 11px;
+    }
+}
+
+/* a narrower window: "Sort:" and "View:" go before the search box gets too small to type in */
+@media (min-width: 641px) and (max-width: 1239px) {
+    .toolbar:has(.fl-lead) .btn-prefix {
+        display: none;
+    }
+}
+
+@media (max-width: 1599px) {
+    .has-filters .btn-prefix {
+        display: none;
+    }
+}
+
+/* "12 of 233", in the search box's corner */
+.search > .result-count {
+    position: absolute;
+    top: 50%;
+    right: 14px;
+    transform: translateY(-50%);
+    color: var(--ink-2);
+    pointer-events: none;
+}
+
+/* beside the ✕ while there's text */
+.search:has(.input:not(:placeholder-shown)) > .result-count {
+    right: 40px;
+}
+
+.search:has(> .result-count:not(:empty)) .input {
+    padding-right: 128px;
+    text-overflow: ellipsis;
+}
+
+/* no room for both: the words you type win */
+.toolbar:has(.fl-lead) .search {
+    container-type: inline-size;
+}
+
+@container (max-width: 270px) {
+    .search > .result-count {
+        display: none;
+    }
+    .search:has(> .result-count:not(:empty)) .input {
+        padding-right: 36px;
+    }
+}
+
+/* the search box gives way before anything drops to another line */
+@media (min-width: 641px) {
+    .toolbar:has(.fl-lead) .search {
+        flex-basis: 150px;
+        min-width: 0;
+    }
+}
+
+/* a phone: the search box first, then the button beside the sort and the view */
+@media (max-width: 640px) {
+    .toolbar-row:has(> .fl-lead) > * {
+        order: 2;
+    }
+    .toolbar-row > .search {
+        order: 0;
+        flex-basis: 100%;
+    }
+    .toolbar-row > .fl-lead {
+        order: 1;
+    }
+}
+
+/* a laptop's window: every line the controls take is one off the film */
+@media (max-height: 820px) and (min-width: 641px) {
+    .toolbar {
+        padding: 8px 0;
+    }
+}
+
+/* ---------- the sidebar ---------- */
+
+/* The height of the window, at its left edge. The whole page moves over for it: --win (css/site.css) is the width
+   that's left, which everything that reaches the window's edges is measured from. */
+.has-filters {
+    --filters-w: 284px;
+}
+
+.has-filters .hero {
+    box-sizing: border-box;
+    min-height: 0;
+}
+
+/* with the pictures two themes set their words beside */
+.has-filters .hero > :not(.hero-art),
+.has-filters .hw-pumpkin,
+.has-filters[data-banner="slim"] .vi-logo {
+    zoom: var(--hero-zoom, 1);
+}
+
+.fl-column {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 45;
+    display: flex;
+    flex-direction: column;
+    width: var(--filters-w);
+    padding-left: 10px;
+    border-right: 1px solid var(--line);
+    background: var(--surface-2);
+}
+
+.fl-column[hidden] {
+    display: none;
+}
+
+.fl-column .fl-scroll {
+    overscroll-behavior: contain;
+}
+
+.fl-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 12px 4px 8px;
+}
+
+.fl-head h2 {
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    text-transform: var(--display-case);
+    letter-spacing: var(--display-tracking);
+    font-size: 24px;
+}
+
+.fl-head .btn {
+    border-color: transparent;
+    background-color: transparent;
+}
+
+.fl-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 12px 16px 0;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--ink) 30%, transparent) transparent;
+}
+
+/* ---------- the groups ---------- */
+
+.fl-section {
+    padding: 0 8px;
+}
+
+.fl-section h3 {
+    margin: 10px 0 8px;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.fl-section.is-pinned {
+    padding-bottom: 10px;
+}
+
+/* the ones to open start below a line; between themselves, space is enough */
+.fl-section.is-pinned + .fl-section:not(.is-pinned) {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--line);
+}
+
+.fl-section summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 38px;
+    margin: 0 -8px;
+    padding: 0 8px;
+    border-radius: var(--radius-sm);
+    color: var(--ink-2);
+    font-size: 14px;
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+}
+
+.fl-section summary::-webkit-details-marker {
+    display: none;
+}
+
+.fl-section summary:hover,
+.fl-section[open] > summary,
+.fl-section:has(:checked) > summary {
+    color: var(--ink);
+}
+
+.fl-section summary:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.fl-section summary:focus-visible {
+    outline-offset: -2px;
+}
+
+.fl-section summary > span:first-child {
+    flex: none;
+}
+
+.fl-section summary .fl-picked {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--ink-2);
+    font-size: 13px;
+    text-align: right;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* open, the ticks say it */
+.fl-section[open] > summary .fl-picked {
+    visibility: hidden;
+}
+
+.fl-chevron {
+    color: var(--ink-3);
+    transition: transform 0.15s ease;
+}
+
+.fl-section[open] > summary .fl-chevron {
+    transform: rotate(180deg);
+}
+
+.fl-section:not(.is-pinned) > .fl-group-body {
+    padding: 2px 0 12px;
+}
+
+.fl-section.is-one > .fl-group-body {
+    padding: 3px 0;
+}
+
+/* ---------- buttons in a row: your rating, Bogdan ---------- */
+
+.fl-tiles {
+    display: grid;
+    gap: 6px;
+}
+
+.fl-tile {
+    position: relative;
+    display: flex;
+    cursor: pointer;
+}
+
+.fl-tile input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.fl-tile:has(:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+}
+
+.fl-tile.is-empty {
+    opacity: 0.45;
+}
+
+.fl-pair .fl-tiles {
+    grid-template-columns: 1fr 1fr;
+}
+
+.fl-pair .fl-tile {
+    align-items: center;
+    gap: 7px;
+    min-height: 38px;
+    padding: 4px 9px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+}
+
+.fl-pair .fl-name {
+    white-space: nowrap;
+}
+
+.fl-pair .fl-tile:hover {
+    border-color: var(--accent);
+}
+
+.fl-pair .fl-tile:has(:checked) {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* the dot that marks a watch with Bogdan everywhere else */
+/* your rating: two rows of three */
+.fl-score .fl-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.fl-score .fl-name {
+    font-size: 16px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 11 is off the scale: the gold of its ticket */
+.fl-score [data-value="11"] .fl-name {
+    color: var(--gold);
+}
+
+/* where that gold is too faint, or too dark, for words */
+[data-theme="silent-voice"] .fl-score [data-value="11"] .fl-name {
+    color: color-mix(in oklab, var(--gold) 40%, #4a2c00);
+}
+
+[data-theme="terrifier"] .fl-score [data-value="11"] .fl-name {
+    color: color-mix(in oklab, var(--gold) 60%, #fff);
+}
+
+[data-group="bogdan"] .fl-tile::before {
+    content: "";
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--tag-bogdan);
+    border-radius: 50%;
+}
+
+[data-group="bogdan"] .fl-tile:first-child::before {
+    background: var(--tag-bogdan);
+}
+
+/* ---------- a checklist ---------- */
+
+.fl-find {
+    width: 100%;
+    min-height: 36px;
+    margin-bottom: 6px;
+    padding-block: 5px;
+    font-size: 14px;
+}
+
+.fl-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 32px;
+    margin: 0 -8px;
+    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    line-height: 1.3;
+    cursor: pointer;
+}
+
+.fl-option[hidden] {
+    display: none;
+}
+
+.fl-option:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.fl-option:has(:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+}
+
+.fl-option input {
+    appearance: none;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 17px;
+    height: 17px;
+    margin: 0;
+    border: 1.5px solid color-mix(in srgb, var(--ink) 45%, transparent);
+    border-radius: min(var(--radius-sm), 4px);
+    outline: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+.fl-option input[type="radio"] {
+    border-radius: 50%;
+}
+
+.fl-option:hover input {
+    border-color: var(--accent);
+}
+
+.fl-option input:checked {
+    border-color: var(--accent);
+    background: var(--accent);
+}
+
+.fl-option input:checked::after {
+    content: "";
+    width: 9px;
+    height: 5px;
+    margin-top: -3px;
+    border: solid var(--accent-ink);
+    border-width: 0 0 2px 2px;
+    transform: rotate(-45deg);
+}
+
+.fl-option input[type="radio"]:checked::after {
+    width: 7px;
+    height: 7px;
+    margin: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--accent-ink);
+}
+
+.fl-name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.fl-option:has(:checked) .fl-name,
+.fl-pair .fl-name {
+    font-weight: 600;
+}
+
+.fl-n {
+    flex: none;
+    color: var(--ink-2);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* nothing to show with the other filters as they are */
+.fl-option.is-empty {
+    opacity: 0.5;
+}
+
+.fl-none {
+    padding: 6px 0;
+    font-size: 14px;
+}
+
+.fl-all {
+    min-height: 32px;
+    font-size: 13px;
+}
+
+aside.fl-column .fl-foot {
+    padding: 10px 16px 12px 8px;
+}
+
+.fl-column .fl-foot .btn {
+    flex: 1;
+    min-height: 36px;
+}
+
+/* ---------- the drawer and the sheet ---------- */
+
+.fl-surface {
+    position: fixed;
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    border: 0 solid var(--line-strong);
+    background: var(--surface-2);
+    box-shadow: var(--shadow);
+    color: var(--ink);
+}
+
+.fl-surface .fl-head {
+    padding: 12px 12px 4px 18px;
+}
+
+.fl-surface .fl-scroll {
+    padding: 0 10px 12px;
+    overscroll-behavior: contain;
+}
+
+.fl-foot {
+    display: flex;
+    flex: none;
+    gap: 10px;
+    padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+}
+
+.fl-foot [data-done] {
+    flex: 1;
+}
+
+.fl-drawer {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 310px;
+    border-right-width: 1px;
+}
+
+.fl-sheet {
+    z-index: 95;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    max-height: 86dvh;
+    border-top-width: 1px;
+    border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.fl-back {
+    position: fixed;
+    inset: 0;
+    z-index: 94;
+    background: var(--overlay);
+}
+
+.fl-locked body {
+    overflow: hidden;
+}
+
+/* fingers */
+.fl-sheet :is(.fl-option, .fl-find, .fl-section summary, .fl-pair .fl-tile) {
+    min-height: 44px;
+    font-size: 16px;
+}
+
+.fl-sheet .fl-section h3 {
+    font-size: 16px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .fl-sheet {
+        animation: fl-up 0.22s ease-out;
+    }
+    .fl-drawer {
+        animation: fl-in 0.2s ease-out;
+    }
+    .fl-column {
+        animation: fl-in 0.18s ease-out;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fl-chevron {
+        transition: none;
+    }
+}
+
+@keyframes fl-up {
+    from {
+        transform: translateY(40%);
+    }
+}
+
+@keyframes fl-in {
+    from {
+        transform: translateX(-40px);
+        opacity: 0;
+    }
+}
+
+/* ---------- Stats: one line, there while the charts scroll ---------- */
+
+.stats-filters {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    isolation: isolate;
+    align-items: center;
+    gap: 10px 20px;
+    margin: 0 0 20px;
+    padding: 10px 0;
+    border-bottom: 0;
+}
+
+.stats-filters::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(50% - var(--win) / 2);
+    z-index: -1;
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter: blur(12px);
+}
+
+.stats-years {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--ink-2);
+}
+
+.stats-years .input {
+    width: 88px;
+    min-height: 36px;
+    padding-block: 5px;
+}
+
+.stats-filters .segmented button {
+    min-height: 36px;
+}
+
+/* the years in Year in review: one line, scrolling sideways when there are many */
+.review-years {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 3px;
+    scrollbar-width: none;
+}
+
+.review-years .chip {
+    flex: none;
+}
+
+/* ---------- CeX: "Near" sat behind its box ---------- */
+
+.store-picker .label {
+    z-index: 1;
+}
+
+/* ---------- phones ---------- */
+
+@media (max-width: 640px) {
+    .stats-filters {
+        gap: 8px 12px;
+    }
+    .stats-filters .segmented {
+        flex: 1 1 100%;
+    }
+    .stats-filters .segmented button {
+        flex: 1;
+    }
+    .stats-years .input {
+        width: 84px;
+        padding-inline: 10px 24px;
+    }
+}

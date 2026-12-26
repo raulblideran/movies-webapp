@@ -11,7 +11,7 @@
     --raised: #1a1a1a;
     --ink: #f2efe8;
     --ink-2: #c9c5bc;
-    --ink-3: #8f8b83;
+    --ink-3: #b6b2aa;
     --line: rgba(242, 239, 232, 0.16);
     --line-strong: #f2efe8;
     --accent: #f2efe8;
@@ -54,8 +54,8 @@
     --shadow: 6px 6px 0 #d4101c;
 }
 
-[data-theme="terrifier"] body {
-    background: #000;
+[data-theme="terrifier"] body::before {
+    background-image: url("../../img/bg/terrifier.webp");
 }
 
 /* White greasepaint bar with blood running off its bottom edge */

@@ -11,7 +11,7 @@
     --raised: #4a1f0f;
     --ink: #fff1dc;
     --ink-2: #e7c49a;
-    --ink-3: #b98f66;
+    --ink-3: #d6b187;
     --line: rgba(255, 196, 120, 0.16);
     --line-strong: rgba(255, 196, 120, 0.36);
     --accent: #ffb238;
@@ -53,6 +53,10 @@
 
 [data-theme="lion-king"] .hero-photo {
     filter: saturate(1.1);
+}
+
+[data-theme="lion-king"] body::before {
+    background-image: url("../../img/bg/lion-king.webp");
 }
 
 [data-theme="lion-king"] .topbar {

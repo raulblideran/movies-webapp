@@ -11,7 +11,7 @@
     --raised: #1a0f08;
     --ink: #f4e6d4;
     --ink-2: #c9b49c;
-    --ink-3: #8c7a66;
+    --ink-3: #b8a48d;
     --line: rgba(255, 122, 26, 0.16);
     --line-strong: rgba(255, 122, 26, 0.38);
     --accent: #ff7a1a;
@@ -53,8 +53,8 @@
     --shadow: 0 18px 40px rgba(0, 0, 0, 0.8);
 }
 
-[data-theme="halloween"] body {
-    background: #000;
+[data-theme="halloween"] body::before {
+    background-image: url("../../img/bg/halloween.webp");
 }
 
 [data-theme="halloween"] .topbar {

@@ -6,7 +6,7 @@
     const { api, esc } = Auth;
     let titles = [];
     let rows = []; // [{ watch, title, nth }], every watch
-    const filter = { titleId: null, q: "", show: "all", year: "all" };
+    const filter = { titleId: null, q: "" }; // the rest are in filters (js/filters.js)
     let sort = { key: "date", dir: "desc" };
 
     const $ = (id) => document.getElementById(id);
@@ -45,7 +45,7 @@
             (t.watches ?? []).forEach((w, i) => rows.push({ watch: w, title: t, nth: i + 1, of: t.watches.length }));
         }
         renderStats();
-        renderYears();
+        filters.load();
         render();
     }
 
@@ -62,44 +62,31 @@
         $("stats").innerHTML = stats.map(([v, l]) => `<div class="stat"><dt>${l}</dt><dd>${v}</dd></div>`).join("");
     }
 
-    function renderYears() {
-        const years = [...new Set(rows.map((r) => r.watch.date?.slice(0, 4)).filter(Boolean))].sort().reverse();
-        const select = document.querySelector("select[data-watch-year]"); // select.js gives its id to its themed button
-        select.innerHTML = [`<option value="all">Every year</option>`, ...years.map((y) => `<option value="${y}">${y}</option>`)].join("");
-        if (filter.year !== "all" && !years.includes(filter.year)) filter.year = "all";
-        select.value = filter.year;
-        select.dispatchEvent(new Event("change")); // the themed dropdown (select.js) follows "change"
-    }
+    // One option each, sharing ?show=: they're separate facts, so picking two shows the watches that are both
+    const fact = (key, label, test) => ({ key, label, param: "show", values: [key], options: () => [[key, label]], test: (r) => test(r.watch) });
+    const filters = Filters.create({
+        groups: [
+            fact("undated", "Date unknown", (w) => !w.date),
+            fact("bogdan", "With Bogdan", (w) => w.withBogdan),
+            fact("cinema", "In the cinema", (w) => w.inCinema),
+            fact("notes", "With notes", (w) => !!w.notes),
+            {
+                key: "year", label: "Year",
+                options: () => [...new Set(rows.map((r) => r.watch.date?.slice(0, 4)).filter(Boolean))].sort().reverse().map((y) => [y, y]),
+                test: (r, y) => !!r.watch.date?.startsWith(y),
+            },
+        ],
+        rows: () => rows,
+        text: (r) => typed(r),
+        noun: ["watch", "watches"],
+        onChange: () => render(),
+    });
 
-    const SHOW = [
-        ["all", "All"],
-        ["undated", "Dates unknown", (w) => !w.date],
-        ["bogdan", "With Bogdan", (w) => w.withBogdan],
-        ["cinema", "In the cinema", (w) => w.inCinema],
-        ["notes", "With notes", (w) => !!w.notes],
-    ];
-
-    function renderShow() {
-        const counts = Object.fromEntries(SHOW.map(([k, , test]) => [k, test ? rows.filter((r) => test(r.watch)).length : rows.length]));
-        $("watchShow").innerHTML = SHOW.map(([k, label]) => `<button type="button" class="chip" data-show="${k}" aria-pressed="${filter.show === k}">${label} <span class="chip-count">${fmt.format(counts[k])}</span></button>`).join("");
-        $("watchShow").querySelectorAll("[data-show]").forEach((b) => {
-            b.onclick = () => {
-                filter.show = b.dataset.show;
-                render();
-            };
-        });
-    }
-
-    function visible() {
-        const test = SHOW.find(([k]) => k === filter.show)?.[2];
+    // the title picked, or what's typed: part of a title's name or of the notes
+    function typed({ watch: w, title: t }) {
+        if (filter.titleId != null) return t.id === filter.titleId;
         const q = filter.q.toLowerCase();
-        return rows.filter(({ watch: w, title: t }) => {
-            if (filter.titleId != null && t.id !== filter.titleId) return false;
-            if (filter.titleId == null && q && !t.name.toLowerCase().includes(q) && !(w.notes ?? "").toLowerCase().includes(q)) return false;
-            if (test && !test(w)) return false;
-            if (filter.year !== "all" && !w.date?.startsWith(filter.year)) return false;
-            return true;
-        });
+        return !q || t.name.toLowerCase().includes(q) || (w.notes ?? "").toLowerCase().includes(q);
     }
 
     // ---------- the table ----------
@@ -136,10 +123,9 @@
     const binIcon = `<svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>`;
 
     function render() {
-        renderShow();
         renderPicked();
-        const list = visible();
-        $("watchCount").textContent = list.length === rows.length ? "" : `${fmt.format(list.length)} of ${fmt.format(rows.length)}`;
+        const list = rows.filter((r) => typed(r) && filters.matches(r));
+        filters.count(list.length, rows.length);
         const table = $("watchesTable");
         if (!list.length) {
             table.innerHTML = `<div class="empty"><h2>No watches here</h2><p class="muted">${rows.length ? "Try another title, year or filter." : "Add a watch from a title's popup, or with Add a watch."}</p></div>`;
@@ -225,18 +211,11 @@
         render();
     }
 
-    document.querySelector("select[data-watch-year]").addEventListener("change", (e) => {
-        if (filter.year === e.target.value) return;
-        filter.year = e.target.value;
-        render();
-    });
-
     function writeUrl() {
         const p = new URLSearchParams();
         if (filter.titleId != null) p.set("title", filter.titleId);
         else if (filter.q) p.set("q", filter.q);
-        if (filter.show !== "all") p.set("show", filter.show);
-        if (filter.year !== "all") p.set("year", filter.year);
+        filters.write(p);
         history.replaceState(null, "", location.pathname + (p.size ? `?${p}` : ""));
     }
 
@@ -305,8 +284,7 @@
         if (started) return;
         started = true;
         const p = new URLSearchParams(location.search);
-        if (["undated", "bogdan", "cinema", "notes"].includes(p.get("show"))) filter.show = p.get("show");
-        if (/^\d{4}$/.test(p.get("year") ?? "")) filter.year = p.get("year");
+        filters.read(p);
         try {
             await load();
         } catch (err) {

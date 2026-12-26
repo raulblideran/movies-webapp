@@ -12,7 +12,7 @@
     --raised: #1a3478;
     --ink: #ffffff;
     --ink-2: #dce6ff;
-    --ink-3: #b4c6f5;
+    --ink-3: #bfcff8;
     --line: rgba(255, 255, 255, 0.2);
     --line-strong: rgba(255, 210, 31, 0.5);
     --accent: #ffd21f;
@@ -50,6 +50,10 @@
 
     --radius: 8px;
     --radius-sm: 6px;
+}
+
+[data-theme="sonic"] body::before {
+    background-image: url("../../img/bg/sonic.webp");
 }
 
 [data-theme="sonic"] .topbar {

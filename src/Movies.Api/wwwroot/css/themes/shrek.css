@@ -11,7 +11,7 @@
     --raised: #2c3918;
     --ink: #f1ead2;
     --ink-2: #d4cba8;
-    --ink-3: #a39b78;
+    --ink-3: #c0b895;
     --line: rgba(241, 234, 210, 0.14);
     --line-strong: rgba(164, 198, 57, 0.5);
     --accent: #a4c639;
@@ -49,6 +49,10 @@
 
     --radius: 10px;
     --radius-sm: 6px;
+}
+
+[data-theme="shrek"] body::before {
+    background-image: url("../../img/bg/shrek.webp");
 }
 
 [data-theme="shrek"] .topbar {
@@ -321,4 +325,9 @@
     [data-theme="shrek"] .stage-overview {
         max-height: 6.2em;
     }
+}
+
+/* the 4K label on the storybook page: the page's own ink, with lettering that shows on it */
+[data-theme="shrek"] .stage-text .tag.tag-uhd {
+    color: #f3e6c0;
 }

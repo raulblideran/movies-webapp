@@ -11,7 +11,7 @@
     --raised: #221b3d;
     --ink: #f3efe6;
     --ink-2: #bdb5cf;
-    --ink-3: #8a82a3;
+    --ink-3: #aba3bf;
     --line: rgba(189, 196, 214, 0.14);
     --line-strong: rgba(189, 196, 214, 0.32);
     --accent: #ff8a1f;
@@ -52,6 +52,10 @@
 }
 
 /* Brushed stainless, like the DeLorean's body */
+[data-theme="back-to-the-future"] body::before {
+    background-image: url("../../img/bg/back-to-the-future.webp");
+}
+
 [data-theme="back-to-the-future"] .topbar {
     background: linear-gradient(180deg, #d7dbe2, #9aa1ad);
     color: #1b1d22;

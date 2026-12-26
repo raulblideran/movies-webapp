@@ -20,6 +20,7 @@
             href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;0,700;1,400&family=Big+Shoulders+Display:wght@600;800;900&display=swap"
         />
         <link rel="stylesheet" href="css/site.css" />
+        <link rel="stylesheet" href="css/filters.css" />
         <script>
             // Load the saved theme before first paint (js/theme.js owns the picker).
             (function () {
@@ -85,15 +86,9 @@
                             <ul class="title-pick-list hidden" id="watchTitleList" role="listbox"></ul>
                         </div>
                         <span class="result-count" id="watchCount" aria-live="polite"></span>
-                        <label class="release-sort"><span class="sr-only">Year</span>
-                            <select class="input" id="watchYear" data-watch-year></select>
-                        </label>
                         <button type="button" class="btn btn-primary" id="addWatch">+ Add a watch</button>
                     </div>
-                    <div class="toolbar-row">
-                        <div class="chips" id="watchShow" role="group" aria-label="Show"></div>
-                        <div id="pickedTitle" class="picked-title hidden"></div>
-                    </div>
+                    <div id="pickedTitle" class="picked-title hidden"></div>
                 </div>
                 <div id="watchesTable"></div>
             </div>
@@ -118,6 +113,7 @@
         <script src="js/lists.js"></script>
         <script src="js/datepicker.js"></script>
         <script src="js/watch-dialog.js"></script>
+        <script src="js/filters.js"></script>
         <script src="js/watches-page.js"></script>
     </body>
 </html>

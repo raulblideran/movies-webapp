@@ -12,7 +12,7 @@
     --raised: #1a1a1a;
     --ink: #ededed;
     --ink-2: #bdbdbd;
-    --ink-3: #8c8c8c;
+    --ink-3: #ababab;
     --line: rgba(237, 237, 237, 0.16);
     --line-strong: rgba(237, 237, 237, 0.6);
     --accent: #ededed;
@@ -57,9 +57,12 @@
 }
 
 [data-theme="silent-film"] body {
-    background: #000;
     font-size: 17px;
     line-height: 1.55;
+}
+
+[data-theme="silent-film"] body::before {
+    background-image: url("../../img/bg/silent-film.webp");
 }
 
 /* Film grain and a faint projector flicker over everything */

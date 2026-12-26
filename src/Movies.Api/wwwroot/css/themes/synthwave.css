@@ -11,7 +11,7 @@
     --raised: #240a48;
     --ink: #f7ecff;
     --ink-2: #d2bdf0;
-    --ink-3: #a58cc8;
+    --ink-3: #c2abe2;
     --line: rgba(255, 60, 172, 0.22);
     --line-strong: rgba(0, 229, 255, 0.55);
     --accent: #00e5ff;
@@ -51,8 +51,8 @@
     --shadow: 0 0 0 1px rgba(255, 60, 172, 0.35), 0 18px 40px rgba(0, 0, 0, 0.6);
 }
 
-[data-theme="synthwave"] body {
-    background: #0b0218;
+[data-theme="synthwave"] body::before {
+    background-image: url("../../img/bg/synthwave.webp");
 }
 
 [data-theme="synthwave"] .topbar {

@@ -12,8 +12,7 @@
 
     let releases = [];
     let titles = new Map(); // id → title
-    // status: on the shelf (the default), all, or traded in / sold; via: where the sold ones went
-    const filter = { q: "", status: "shelf", via: "all", titles: "all", cover: "all", format: "all", edition: "all", place: "all", sort: "name" };
+    const filter = { q: "", sort: "name" }; // the rest are in filters (js/filters.js)
     // the sorts about sales: picking one while the page shows the shelf switches to what went
     const SALE_SORTS = ["sold-recent", "sale-best", "sale-worst"];
     const DEFAULTS = { ...filter };
@@ -31,10 +30,6 @@
             sort.value = filter.sort;
             sort.dispatchEvent(new Event("change")); // the themed dropdown (select.js) follows "change"
         } else filter.sort = DEFAULTS.sort;
-        if (!["shelf", "all", "sold"].includes(filter.status)) filter.status = DEFAULTS.status;
-        if (filter.via !== "all" && !(filter.via in CHANNELS)) filter.via = DEFAULTS.via;
-        if (!["all", "none"].includes(filter.titles)) filter.titles = DEFAULTS.titles;
-        if (!["all", "reprint"].includes(filter.cover)) filter.cover = DEFAULTS.cover;
         if (p.get("view") in Views.LIST)
             try {
                 localStorage.setItem("view:releases", p.get("view"));
@@ -59,11 +54,25 @@
             }
             if (view.get() !== "grid") p.set("view", view.get());
             else p.delete("view");
+            filters.write(p);
             history.replaceState(history.state, "", location.pathname + (p.size ? `?${p}` : "") + location.hash);
         }, 250);
     }
 
-    const view = viewToggle(document.getElementById("viewToggle"), () => show(), { key: "view:releases", views: Views.options("grid") });
+    const view = viewToggle(document.getElementById("viewToggle"), (v) => { sortForView(v); show(); }, { key: "view:releases", views: Views.options("grid") });
+
+    // Covers go by name, whatever the sort was; leaving them brings that back, unless another was picked meanwhile
+    let lastView = view.get(), sortBeforeCovers = DEFAULTS.sort;
+    function sortForView(v) {
+        const was = lastView;
+        lastView = v;
+        if (v === was || (v !== "grid" && was !== "grid")) return;
+        if (v === "grid") sortBeforeCovers = filter.sort;
+        else if (filter.sort !== "name") return;
+        filter.sort = v === "grid" ? "name" : sortBeforeCovers;
+        sortSelect().value = filter.sort;
+        sortSelect().dispatchEvent(new Event("change")); // the themed dropdown follows it
+    }
 
     const titlesOf = (r) => r.titleIds.map((id) => titles.get(id)).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
 
@@ -83,7 +92,7 @@
                 .filter(Boolean).join(" ").toLowerCase();
         }
         hero();
-        filters();
+        filters.load();
         show();
     }
 
@@ -106,59 +115,48 @@
 
     // ---------- filters, sorting ----------
 
-    // on the shelf, everything, or what went (and where)
-    const inStatus = (r) => (filter.status === "all" ? true : filter.status === "sold" ? isSold(r) : !isSold(r));
-    const inVia = (r) => filter.status === "shelf" || filter.via === "all" || r.soldVia === filter.via;
+    // what the page is about: on the shelf (where it starts), what went, or both
+    const status = () => filters.get("status")[0];
+    const inStatus = (r) => status() === "all" || isSold(r) === (status() === "sold");
+    const used = (map, field) => () => Object.entries(map).filter(([k]) => releases.some((r) => r[field] === k));
+    const channels = () => Object.keys(CHANNELS).filter((k) => releases.some((r) => isSold(r) && r.soldVia === k));
 
-    function filters() {
-        // after: the status and channel chips change the other groups' counts, so they redraw them all
-        const chips = (id, key, options, { after } = {}) => {
-            const el = document.getElementById(id);
-            el.innerHTML = options
-                .map(([v, l]) => `<button type="button" class="chip" data-v="${v}" aria-pressed="${filter[key] === v}">${esc(l)}</button>`)
-                .join("");
-            el.querySelectorAll("[data-v]").forEach((b) => {
-                b.onclick = () => {
-                    filter[key] = b.dataset.v;
-                    el.querySelectorAll("[data-v]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-                    after?.();
-                    show();
-                };
-            });
-        };
-        const gone = releases.filter(isSold);
-        // a whole group (heading and chips) shows or hides
-        const group = (id, on) => document.getElementById(id).closest(".filter-group").classList.toggle("hidden", !on);
-        // nothing has gone yet: no point offering it
-        group("statusFilters", gone.length);
-        if (!gone.length) filter.status = "shelf";
-        chips("statusFilters", "status", [
-            ["shelf", `On the shelf (${releases.length - gone.length})`],
-            ["sold", `Traded in or sold (${gone.length})`],
-            ["all", `All (${releases.length})`],
-        ], { after: filters });
-        // where they went: only when the sold ones are showing, and they went to more than one place
-        const vias = Object.keys(CHANNELS).filter((k) => gone.some((r) => r.soldVia === k));
-        const showVia = filter.status !== "shelf" && vias.length > 1;
-        group("viaFilters", showVia);
-        if (!showVia) filter.via = "all";
-        chips("viaFilters", "via", [["all", "Anywhere"], ...vias.map((k) => [k, `${k === "FacebookMarketplace" ? "FB Marketplace" : CHANNELS[k]} (${gone.filter((r) => r.soldVia === k).length})`])], { after: filters });
-        // releases with no titles linked: shown (and countable) only when there are some, as something to fix
-        const orphans = releases.filter((r) => inStatus(r) && inVia(r) && !r.titleIds.length).length;
-        group("titleFilters", orphans);
-        if (!orphans) filter.titles = "all";
-        chips("titleFilters", "titles", [["all", "Any titles"], ["none", `No titles linked (${orphans})`]]);
-        // reprinted covers: only offered once there are some
-        const reprints = releases.filter((r) => inStatus(r) && inVia(r) && r.coverReprinted).length;
-        group("coverFilters", reprints);
-        if (!reprints) filter.cover = "all";
-        chips("coverFilters", "cover", [["all", "Any cover"], ["reprint", `Reprinted (${reprints})`]]);
-        // the other groups count within the status (and channel) chosen
-        const count = (pred) => releases.filter((r) => inStatus(r) && inVia(r) && pred(r)).length;
-        chips("formatFilters", "format", [["all", "All formats"], ...Object.entries(FORMATS).filter(([k]) => count((r) => r.format === k)).map(([k, l]) => [k, `${l} (${count((r) => r.format === k)})`])]);
-        chips("editionFilters", "edition", [["all", "All editions"], ...Object.entries(EDITIONS).filter(([k]) => count((r) => r.edition === k)).map(([k, l]) => [k, `${l} (${count((r) => r.edition === k)})`])]);
-        chips("placeFilters", "place", [["all", "All shops"], ...Object.entries(PLACES).filter(([k]) => count((r) => r.purchasedFrom === k)).map(([k, l]) => [k, `${l} (${count((r) => r.purchasedFrom === k)})`])]);
-    }
+    const filters = Filters.create({
+        groups: [
+            {
+                key: "status", label: "Status", pin: true, single: true, def: "shelf", scope: true,
+                options: () => [["shelf", "On the shelf"], ["sold", "Traded in or sold"], ["all", "All"]],
+                test: (r, v) => v === "all" || isSold(r) === (v === "sold"),
+                when: () => releases.some(isSold), // nothing has gone yet: no point offering it
+            },
+            // only when the sold ones are showing, and they went to more than one place
+            {
+                key: "via", label: "Where it went", scope: true,
+                options: () => channels().map((k) => [k, k === "FacebookMarketplace" ? "FB Marketplace" : CHANNELS[k]]),
+                test: (r, v) => r.soldVia === v,
+                when: () => status() !== "shelf" && channels().length > 1,
+            },
+            { key: "format", label: "Format", pin: true, options: used(FORMATS, "format"), test: (r, v) => r.format === v },
+            { key: "edition", label: "Edition", options: used(EDITIONS, "edition"), test: (r, v) => r.edition === v },
+            { key: "place", label: "Bought from", options: used(PLACES, "purchasedFrom"), test: (r, v) => r.purchasedFrom === v },
+            // these two are offered only once there are some: the first is something to fix
+            {
+                key: "titles", label: "Titles", options: () => [["none", "No titles linked"]],
+                test: (r) => !r.titleIds.length,
+                when: () => releases.some((r) => inStatus(r) && !r.titleIds.length),
+            },
+            {
+                key: "cover", label: "Cover", options: () => [["reprint", "Reprinted cover"]],
+                test: (r) => !!r.coverReprinted,
+                when: () => releases.some((r) => inStatus(r) && r.coverReprinted),
+            },
+        ],
+        rows: () => releases,
+        text: (r) => !filter.q || r._search.includes(filter.q),
+        noun: ["release", "releases"],
+        onChange: () => show(),
+    });
+    filters.read(new URLSearchParams(location.search));
 
     // best disc first, and within a type the plain ones, then steelbooks, then box sets
     const TYPE_ORDER = ["UltraHdBluRay", "BluRay", "Dvd"], EDITION_ORDER = ["Standard", "Steelbook", "BoxSet"];
@@ -186,10 +184,7 @@
         Stage.reset(); // a new order starts from its first release
         Views.reset();
         // sorting by sales while the shelf shows: show what went
-        if (SALE_SORTS.includes(filter.sort) && filter.status === "shelf" && releases.some(isSold)) {
-            filter.status = "sold";
-            filters();
-        }
+        if (SALE_SORTS.includes(filter.sort) && status() === "shelf" && releases.some(isSold)) filters.set("status", ["sold"]);
         show();
     });
 
@@ -344,36 +339,15 @@
         { key: "added", label: "Added", value: (r) => r.createdAt, html: (r) => esc(r.createdAt.slice(0, 10).split("-").reverse().join("/")) },
     ];
 
-    // The Filters button: shows the panel, and says how many filters are on ("Filters (2)"), as on the other pages.
-    // "On the shelf" is the starting point, so only a different status counts.
-    const FILTER_DEFAULTS = { status: "shelf", via: "all", titles: "all", cover: "all", format: "all", edition: "all", place: "all" };
-    function updateFilterCount() {
-        const active = Object.entries(FILTER_DEFAULTS).filter(([k, v]) => filter[k] !== v).length;
-        document.getElementById("filterCount").textContent = active ? `(${active})` : "";
-        document.getElementById("clearFilters").classList.toggle("hidden", !active);
-    }
-    document.getElementById("filterToggle").addEventListener("click", (e) => {
-        const open = document.getElementById("filtersSection").classList.toggle("hidden") === false;
-        e.currentTarget.setAttribute("aria-expanded", String(open));
-    });
-    document.getElementById("clearFilters").addEventListener("click", () => {
-        Object.assign(filter, FILTER_DEFAULTS);
-        filters();
-        show();
-    });
-
     function show() {
         if (releases.length) writeUrl();
-        updateFilterCount();
-        const pool = releases.filter((r) => inStatus(r) && inVia(r));
-        const list = pool
-            .filter((r) => (filter.titles === "all" || !r.titleIds.length) && (filter.cover === "all" || r.coverReprinted) && (filter.format === "all" || r.format === filter.format) && (filter.edition === "all" || r.edition === filter.edition) && (filter.place === "all" || r.purchasedFrom === filter.place) && (!filter.q || r._search.includes(filter.q)))
-            .sort(sorters[filter.sort]);
-        document.getElementById("releaseCount").textContent = list.length === pool.length ? "" : `${list.length} of ${pool.length}`;
+        const pool = releases.filter(filters.inScope);
+        const list = pool.filter((r) => filters.matches(r) && (!filter.q || r._search.includes(filter.q))).sort(sorters[filter.sort]);
+        filters.count(list.length, pool.length);
         const grid = document.getElementById("releasesGrid");
         shown = list;
         const v = view.get();
-        document.documentElement.dataset.banner = Views.isSlim(v) ? "slim" : "full"; // css/stage.css
+        Views.setBanner(v);
         grid.classList.toggle("is-table", v === "table" && list.length > 0);
         const own = list.length > 0 && v !== "grid" && v !== "table"; // drawn by stage.js or views.js
         grid.classList.toggle("is-view", own);
@@ -385,9 +359,9 @@
         }
         if (!list.length) {
             grid.innerHTML = releases.length
-                ? pool.length || filter.status === "all"
+                ? pool.length || status() === "all"
                     ? `<div class="empty"><h2>Nothing matches</h2><p class="muted">Try a shorter search or another format.</p></div>`
-                    : filter.status === "sold"
+                    : status() === "sold"
                       ? `<div class="empty"><h2>Nothing traded in or sold</h2><p class="muted">Tick “Traded in or sold” on a release when it goes, and it shows up here.</p></div>`
                       : `<div class="empty"><h2>The shelf is empty</h2><p class="muted">Everything here has been traded in or sold.</p></div>`
                 : `<div class="empty"><h2>No releases yet</h2><p class="muted">Sign in and add the discs on your shelf.</p></div>`;
