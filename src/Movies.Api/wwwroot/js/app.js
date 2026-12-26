@@ -326,11 +326,11 @@ const FILTER_GROUPS = {
     shelf: special("shelf", "On the shelf", [
         [IS_WATCHLIST ? "on the shelf" : "physical copy", "On the shelf", (r) => r.releases.length > 0, "Yes"],
         ["not on the shelf", "Not on the shelf", (r) => !r.releases.length, "No"],
-    ]),
+    ], { pin: true }),
     seen: special("seen", "Seen before", [
         ["seen before", "Seen before", (r) => r.watchCount > 0, "Yes"],
         ["not seen before", "Not seen yet", (r) => !r.watchCount, "No"],
-    ]),
+    ], { pin: true }),
     rewatch: special("rewatch", "Rewatch", [["high rewatch", "High rewatch", (r) => (r.rewatchPotential ?? 0) >= 9]]),
     format: { key: "format", label: "Format", options: () => uniqueValues((r) => r.releases.map(Shelf.label)), test: (r, v) => r.releases.some((x) => Shelf.label(x).toLowerCase() === v) },
     watches: {
@@ -342,7 +342,7 @@ const FILTER_GROUPS = {
         test: (r, v) => (v.startsWith("over") ? r.watchCount > Number(v.slice(4)) : (r.watchCount || 0) === Number(v)),
         when: () => new Set(allData.map((r) => r.watchCount || 0)).size > 1,
     },
-    type: { key: "type", label: "Type", look: "pair", options: () => [["film", "Films"], ["series", "Series"]], test: (r, v) => r.type.toLowerCase() === v },
+    type: { key: "type", label: "Type", look: "pair", pin: true, options: () => [["film", "Films"], ["series", "Series"]], test: (r, v) => r.type.toLowerCase() === v },
     language: {
         key: "language",
         param: "lang",
@@ -364,8 +364,8 @@ const FILTER_GROUPS = {
 // In the order the panel shows them
 const filters = Filters.create({
     groups: (IS_WATCHLIST
-        ? ["released", "genre", "runtime", "decade", "type", "shelf", "seen", "language", "tag"]
-        : ["rating", "bogdan", "cinema", "genre", "runtime", "decade", "shelf", "format", "watches", "type", "language", "tag", "rewatch"]
+        ? ["released", "seen", "shelf", "type", "genre", "runtime", "decade", "language", "tag"]
+        : ["rating", "bogdan", "cinema", "shelf", "type", "genre", "runtime", "decade", "format", "watches", "language", "tag", "rewatch"]
     ).map((key) => ({ ...FILTER_GROUPS[key], fold: true })), // links have always worked in any case
     rows: () => allData,
     text: (row) => matchesSearch(row),

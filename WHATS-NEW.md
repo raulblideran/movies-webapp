@@ -6,7 +6,7 @@ Changes to [movies.raulblideran.uk](https://movies.raulblideran.uk) from 27 Octo
 
 - **The filters are a panel at the side**, opened from the Filters button and closed until then. On a PC it's the full height of the window and the page moves over beside it. The old ones opened over the films and could be taller than the window. On a phone it's a sheet from the bottom.
 - **Your rating** is always there at the top, a button for each score. The 11s have their own, and titles with no rating no longer count as "under 7".
-- **With or without Bogdan**, and **seen in the cinema or not**, are always there under it. The other filters open when you need them.
+- **With or without Bogdan**, **seen in the cinema or not**, **on the shelf or not**, and **films or series** are always there under it. On the Watchlist, it's **seen before**, **on the shelf** and **films or series**. The other filters open when you need them.
 - **Pick several at once**: Horror and Comedy shows both. Different filters still narrow each other.
 - **Every option says how many titles you'd get**, and the button names what's on, with Clear beside it.
 - **"Special" is gone**: Bogdan, cinema, on the shelf and high rewatch are filters of their own, so they can be combined.
