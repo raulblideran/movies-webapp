@@ -16,8 +16,9 @@ Changes to [movies.raulblideran.uk](https://movies.raulblideran.uk) from 27 Octo
 - **The table is for everyone**, not only admins.
 - **The table fits the window**: it has the slim banner on every screen, and the rows scroll inside it with the headings in view.
 - **The banner over Covers** is as slim as on the Stage on a 1080p screen, and still tall on a bigger one.
-- **Drag the row of covers with the mouse**: hold it and it follows, as on a phone.
-- **Watchlist, Releases and Watches** have the same panel. On Stats, the filters are one line that stays in view.
+- **The left and right arrow keys** move through the films on the Stage.
+- **Drag the row of covers with the mouse**: hold it and it follows, as on a phone. The mouse wheel moves it too.
+- **Watchlist, Releases and Watches** have the same panel. On Releases, the format and the edition are always there. On Stats, the filters are one line that stays in view.
 
 ## Sunday 1 November: every watch counts
 

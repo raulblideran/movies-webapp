@@ -201,7 +201,43 @@
         for (const ev of ["pointercancel", "lostpointercapture"]) strip.addEventListener(ev, () => drag && end());
         strip.addEventListener("click", (e) => dragged && e.stopPropagation(), true);
         strip.addEventListener("dragstart", (e) => e.preventDefault()); // not the picture on its own
-        strip.addEventListener("wheel", stopGlide, { passive: true });
+
+        // The wheel moves the row while the mouse is on it. Not if the page was already scrolling and the row came
+        // under the mouse, nor past either end, once the wheel has rested: then it's the page's.
+        let target = null; // where the wheel is taking it
+        let pageMoved = -Infinity, rolled = -Infinity;
+        addEventListener("scroll", () => (pageMoved = performance.now()), { passive: true });
+        const roll = (then) => {
+            frame = requestAnimationFrame((now) => {
+                const left = strip.scrollLeft, gap = target - left;
+                const by = gap * (1 - Math.exp(-Math.max(0, now - then) / 70));
+                strip.scrollLeft = Math.abs(gap) < 2 ? target : left + Math.sign(gap) * Math.max(1, Math.abs(by));
+                if (Math.abs(gap) < 2) target = null;
+                else roll(now);
+            });
+        };
+        stopGlide = () => {
+            cancelAnimationFrame(frame);
+            target = null;
+        };
+        strip.addEventListener("wheel", (e) => {
+            if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return stopGlide(); // zoom, or sideways already
+            if (drag) return e.preventDefault();
+            if (performance.now() - pageMoved < 250) return;
+            const max = strip.scrollWidth - strip.clientWidth;
+            const from = target ?? strip.scrollLeft;
+            const atEnd = e.deltaY < 0 ? from < 2 : from > max - 2;
+            if (atEnd && performance.now() - rolled > 250) return;
+            e.preventDefault();
+            rolled = performance.now();
+            if (atEnd) return;
+            const px = e.deltaY * [1, 40, strip.clientWidth][e.deltaMode] * 1.5; // a notch is about two covers
+            const to = Math.max(0, Math.min(max, from + px));
+            stopGlide();
+            if (reducedMotion()) return strip.scrollTo({ left: to, behavior: "instant" });
+            target = to;
+            roll(performance.now());
+        }, { passive: false });
     }
 
     function drawStrip() {
@@ -287,6 +323,7 @@
             if (open) options.onOpen(row);
         };
         $(".strip-track").onkeydown = (e) => {
+            if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return; // Alt and an arrow is the browser's back
             const to = { ArrowRight: index() + 1, ArrowLeft: index() - 1, Home: 0, End: rows.length - 1 }[e.key];
             if (to == null) return;
             e.preventDefault();
@@ -298,6 +335,19 @@
         };
         container.replaceChildren(root);
     }
+
+    // Left and right change the title from anywhere on the page, not only from the strip: unless they're moving a
+    // cursor or through a menu, or a popup is open (which has its own previous and next)
+    document.addEventListener("keydown", (e) => {
+        const way = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+        if (!way || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        if (!root?.isConnected || !rows.length || document.querySelector(".overlay:not(.hidden), [aria-modal]:not(.hidden, .overlay *)")) return;
+        if (e.target.closest?.("input:not([type=checkbox]), textarea, select, [contenteditable], [role=menu], [role=listbox]")) return;
+        e.preventDefault();
+        const onText = $(".stage-text").contains(document.activeElement); // its buttons are drawn again
+        step(index() + way);
+        if (onText && document.activeElement === document.body) $("[data-stage-open]").focus({ preventScroll: true });
+    });
 
     function render(container, data, opts) {
         const refocus = root?.isConnected && document.activeElement?.classList.contains("strip-item");

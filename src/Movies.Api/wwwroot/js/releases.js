@@ -137,7 +137,7 @@
                 when: () => status() !== "shelf" && channels().length > 1,
             },
             { key: "format", label: "Format", pin: true, options: used(FORMATS, "format"), test: (r, v) => r.format === v },
-            { key: "edition", label: "Edition", options: used(EDITIONS, "edition"), test: (r, v) => r.edition === v },
+            { key: "edition", label: "Edition", pin: true, options: used(EDITIONS, "edition"), test: (r, v) => r.edition === v },
             { key: "place", label: "Bought from", options: used(PLACES, "purchasedFrom"), test: (r, v) => r.purchasedFrom === v },
             // these two are offered only once there are some: the first is something to fix
             {
