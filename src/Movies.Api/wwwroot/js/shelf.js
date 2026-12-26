@@ -163,27 +163,70 @@
         return sorted;
     }
 
-    // Grid / table switch, shown to admins only. The choice is remembered per page in this browser.
-    function viewToggle(slot, page, onChange) {
-        const key = `view:${page}`;
+    const icon = (body) => `<svg class="view-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">${body}</svg>`;
+    const VIEW_ICONS = {
+        stage: icon(`<path d="M1 3h18v9H1z"/><path d="M1 14h3v4H1zm5 0h3v4H6zm5 0h3v4h-3zm5 0h3v4h-3z"/>`),
+        grid: icon(`<path d="M2 2h4v7H2zm6 0h4v7H8zm6 0h4v7h-4zM2 11h4v7H2zm6 0h4v7H8zm6 0h4v7h-4z"/>`),
+        spines: icon(`<path d="M1 3h3v13H1zm4 0h2v13H5zm3 0h4v13H8zm5.5.6 2.6-.7 3.4 12.6-2.6.7zM1 17h18v1.5H1z"/>`),
+        flow: icon(`<path d="M6.5 3h7v14h-7zM1 6l3.5-1v10L1 14zm18 0-3.5-1v10l3.5-1z"/>`),
+        wall: icon(`<path d="M1 1h9v11H1zm10 0h4v5h-4zm5 0h3v5h-3zm-5 6h4v5h-4zm5 0h3v5h-3zM1 13h4v6H1zm5 0h4v6H6zm5 0h8v6h-8z"/>`),
+        scenes: icon(`<path d="M1 3h8.5v6H1zm9.5 0H19v6h-8.5zM1 11h8.5v6H1zm9.5 0H19v6h-8.5z"/>`),
+        table: icon(`<path d="M1 3h18v3H1zm0 4.5h18V9H1zm0 3h18V12H1zm0 3h18V15H1zm0 3h18V18H1z"/>`),
+    };
+
+    // The menu of a page's views ([[view, label], …], the first is its default). The table is for admins only.
+    // The choice is remembered per page in this browser.
+    function viewToggle(slot, onChange, { views, key }) {
+        const fallback = views[0][0];
         const read = () => {
             try {
-                return localStorage.getItem(key) === "table" ? "table" : "grid";
+                return localStorage.getItem(key) ?? fallback;
             } catch {
-                return "grid";
+                return fallback;
             }
         };
-        let view = "grid";
+        let view = fallback;
+        document.addEventListener("click", (e) => {
+            if (e.target.isConnected && !slot.contains(e.target)) {
+                slot.querySelector(".menu")?.classList.add("hidden");
+                slot.querySelector("[data-view-button]")?.setAttribute("aria-expanded", "false");
+            }
+        });
         function render() {
-            const admin = window.Auth?.me?.isAdmin;
-            view = admin ? read() : "grid";
-            slot.innerHTML = admin
-                ? `<div class="segmented" role="group" aria-label="View">
-                       <button type="button" data-view="grid" aria-pressed="${view === "grid"}">Grid</button>
-                       <button type="button" data-view="table" aria-pressed="${view === "table"}">Table</button>
-                   </div>`
-                : "";
-            slot.querySelectorAll("[data-view]").forEach((b) => {
+            const offered = views.filter(([v]) => v !== "table" || window.Auth?.me?.isAdmin);
+            const chosen = read();
+            view = offered.some(([v]) => v === chosen) ? chosen : fallback;
+            slot.innerHTML = `
+                <div class="menu-wrap">
+                    <button type="button" class="btn" data-view-button aria-haspopup="menu" aria-expanded="false">${VIEW_ICONS[view]}<span class="btn-prefix">View:</span> ${views.find(([v]) => v === view)[1]} <span class="caret" aria-hidden="true">▼</span></button>
+                    <div class="menu view-menu hidden" role="menu" aria-label="View">
+                        ${offered.map(([v, name]) => `<button type="button" role="menuitemradio" aria-checked="${v === view}" data-view="${v}">${VIEW_ICONS[v]}${name}</button>`).join("")}
+                    </div>
+                </div>`;
+            const button = slot.querySelector("[data-view-button]");
+            const menu = slot.querySelector(".menu");
+            const items = [...menu.children];
+            const setOpen = (open) => {
+                menu.classList.toggle("hidden", !open);
+                button.setAttribute("aria-expanded", String(open));
+                if (open) items.find((b) => b.dataset.view === view).focus();
+            };
+            button.onclick = () => setOpen(menu.classList.contains("hidden"));
+            menu.onkeydown = (e) => {
+                const i = items.indexOf(document.activeElement);
+                if (e.key === "ArrowDown") items[(i + 1) % items.length].focus();
+                else if (e.key === "ArrowUp") items[(i - 1 + items.length) % items.length].focus();
+                else if (e.key === "Escape") {
+                    setOpen(false);
+                    button.focus();
+                } else {
+                    if (e.key === "Tab") setOpen(false);
+                    return;
+                }
+                e.preventDefault();
+                e.stopPropagation();
+            };
+            for (const b of items)
                 b.onclick = () => {
                     try {
                         localStorage.setItem(key, b.dataset.view);
@@ -191,9 +234,9 @@
                         // storage unavailable: the choice lasts until the page is closed
                     }
                     render();
+                    slot.querySelector("[data-view-button]").focus();
                     onChange(view);
                 };
-            });
         }
         document.addEventListener("auth-changed", () => {
             const before = view;
@@ -201,7 +244,16 @@
             if (view !== before) onChange(view);
         });
         render();
-        return { get: () => view };
+        // .is-stuck on the toolbar while the page scrolls under it, for themes that only give it a background then
+    const bar = document.querySelector(".toolbar");
+    if (bar) {
+        const mark = () => bar.classList.toggle("is-stuck", bar.getBoundingClientRect().top <= 0);
+        addEventListener("scroll", mark, { passive: true });
+        addEventListener("resize", mark);
+        mark();
+    }
+
+    return { get: () => view };
     }
 
     // When CeX refused the site, it stops asking for 6 hours. Says so under a CeX price (or the lack of one),
@@ -229,7 +281,12 @@
         container.appendChild(note);
     }
 
+    // The corner of a cover that opens it straight away, where a click on the cover only brings it forward (the
+    // stage's strip and the flow). For the pointer only: from the keyboard, Enter already opens the current one.
+    const coverOpen = `<span class="cover-open" title="Open details" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3H13v3.5M13 3 9 7M6.5 13H3V9.5M3 13l4-4"/></svg></span>`;
+
     window.Shelf = {
+        coverOpen,
         FORMATS, EDITIONS, PLACES, CHANNELS, FORMAT_SLOT, label, formatTag, editionTag, placeTag, reprintTag, releaseTags, titleShare, money, esc, renderTable, viewToggle,
         day, isSold, saleVerb, saleBadge, salePrice, saleLine, saleNet, signed, kept, nearestPoint, cexPause,
     };

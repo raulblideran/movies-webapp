@@ -20,7 +20,7 @@
     let tableSort = { key: "name", dir: "asc" };
     let shown = [];
 
-    // Search, filters, sort and grid/table live in the URL too (?q=&status=&via=&titles=&cover=&format=&edition=&place=&sort=&view=),
+    // Search, filters, sort and the view live in the URL too (?q=&status=&via=&titles=&cover=&format=&edition=&place=&sort=&view=),
     // so Back, a refresh or a shared link land on the same view.
     (function readUrl() {
         const p = new URLSearchParams(location.search);
@@ -35,7 +35,7 @@
         if (filter.via !== "all" && !(filter.via in CHANNELS)) filter.via = DEFAULTS.via;
         if (!["all", "none"].includes(filter.titles)) filter.titles = DEFAULTS.titles;
         if (!["all", "reprint"].includes(filter.cover)) filter.cover = DEFAULTS.cover;
-        if (["grid", "table"].includes(p.get("view")))
+        if (p.get("view") in Views.LIST)
             try {
                 localStorage.setItem("view:releases", p.get("view"));
             } catch {
@@ -63,7 +63,7 @@
         }, 250);
     }
 
-    const view = viewToggle(document.getElementById("viewToggle"), "releases", () => show());
+    const view = viewToggle(document.getElementById("viewToggle"), () => show(), { key: "view:releases", views: Views.options("grid") });
 
     const titlesOf = (r) => r.titleIds.map((id) => titles.get(id)).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
 
@@ -74,9 +74,14 @@
         releases = rs;
         titles = new Map(ts.map((t) => [t.id, Lists.normalise(t)])); // both lists: a disc can hold one you haven't seen
         TitleEditor.refreshReleases((id) => titles.get(id));
-        for (const r of releases)
+        for (const r of releases) {
+            // the picture behind it on the stage and in Scenes: its first title's
+            const pictured = titlesOf(r).find((t) => t.backdropPath) ?? titlesOf(r)[0];
+            r.backdropPath = pictured?.backdropPath;
+            r.posterPath = pictured?.posterPath;
             r._search = [r.name, r.cexBoxName, r.notes, label(r), PLACES[r.purchasedFrom], ...titlesOf(r).map((t) => t.name), r.coverReprinted ? "reprint reprinted cover" : "", ...(isSold(r) ? [saleBadge(r), CHANNELS[r.soldVia], "sold traded"] : [])]
                 .filter(Boolean).join(" ").toLowerCase();
+        }
         hero();
         filters();
         show();
@@ -155,7 +160,12 @@
         chips("placeFilters", "place", [["all", "All shops"], ...Object.entries(PLACES).filter(([k]) => count((r) => r.purchasedFrom === k)).map(([k, l]) => [k, `${l} (${count((r) => r.purchasedFrom === k)})`])]);
     }
 
+    // best disc first, and within a type the plain ones, then steelbooks, then box sets
+    const TYPE_ORDER = ["UltraHdBluRay", "BluRay", "Dvd"], EDITION_ORDER = ["Standard", "Steelbook", "BoxSet"];
+    const byType = (a, b) =>
+        TYPE_ORDER.indexOf(a.format) - TYPE_ORDER.indexOf(b.format) || EDITION_ORDER.indexOf(a.edition) - EDITION_ORDER.indexOf(b.edition) || a.name.localeCompare(b.name);
     const sorters = {
+        type: byType,
         name: (a, b) => a.name.localeCompare(b.name),
         "price-desc": (a, b) => (b.pricePaid ?? -1) - (a.pricePaid ?? -1),
         "price-asc": (a, b) => (a.pricePaid ?? Infinity) - (b.pricePaid ?? Infinity),
@@ -173,6 +183,8 @@
     });
     sortSelect().addEventListener("change", (e) => {
         filter.sort = e.target.value;
+        Stage.reset(); // a new order starts from its first release
+        Views.reset();
         // sorting by sales while the shelf shows: show what went
         if (SALE_SORTS.includes(filter.sort) && filter.status === "shelf" && releases.some(isSold)) {
             filter.status = "sold";
@@ -194,7 +206,11 @@
         // previous / next in the popup go through the releases on screen, in the order shown
         list: () => shown,
         // keep the grid behind in step, so closing lands on the release you ended up on
-        onStep: (i) => document.querySelector(`#releasesGrid [data-i="${i}"]`)?.scrollIntoView({ block: "center" }),
+        onStep(i) {
+            if (view.get() === "stage") Stage.select(shown[i].id);
+            else if (Views.has(view.get())) Views.select(shown[i].id);
+            else document.querySelector(`#releasesGrid [data-i="${i}"]`)?.scrollIntoView({ block: "center" });
+        },
         // a title on a release opens over it here instead of leaving for the collection page
         openTitle(id) {
             const t = titles.get(id);
@@ -255,6 +271,59 @@
     const openEditor = (r, presetTitleIds = []) => ReleaseDialogs.edit(r, presetTitleIds, ctx);
     ReleaseDialogs.photoFallback(document.getElementById("releasesGrid"), ctx);
 
+    // ---------- the other views (js/stage.js, js/views.js): how a release is drawn in them ----------
+
+    const PRICES = [[3, "Under £3"], [6, "£3–£6"], [11, "£6–£11"], [21, "£11–£21"], [Infinity, "£21 and up"]];
+    const priceBand = (r) => (r.pricePaid == null ? "No price" : PRICES.find(([max]) => r.pricePaid < max)[1]);
+    const yearOf = (iso) => (iso ? iso.slice(0, 4) : "No date");
+    const RELEASE_GROUPS = {
+        name: Stage.groupOf("name"),
+        type: (r) => Shelf.FORMATS[r.format] ?? r.format,
+        "price-desc": priceBand,
+        "price-asc": priceBand,
+        titles: (r) => (r.titleIds.length === 1 ? "1 title" : !r.titleIds.length ? "No titles" : `${r.titleIds.length} titles`),
+        newest: (r) => yearOf(r.createdAt),
+        "sold-recent": (r) => yearOf(r.soldOn),
+    };
+    const paidText = (r) => (r.pricePaid != null ? `Paid ${money(r.pricePaid)}` : "");
+    const asRelease = {
+        kind: "releases",
+        name: (r) => r.name,
+        cover: (r) => art(r),
+        line: (r) => [label(r), isSold(r) ? saleBadge(r) : paidText(r)].filter(Boolean).join(", "),
+        badge: () => "",
+        backdrop: (r) => r.backdropPath,
+        inset: true,
+        group: (sort) => RELEASE_GROUPS[sort],
+        // cases as they stand on the shelf: the format's colour across the top, a box set as wide as its films
+        spine: (r) => ({
+            width: r.edition === "BoxSet" ? Math.max(58, Math.min(120, 34 + r.titleIds.length * 12)) : 38,
+            cls: `is-${{ Dvd: "dvd", BluRay: "bluray", UltraHdBluRay: "uhd" }[r.format]}${r.edition === "Steelbook" ? " is-steelbook" : ""}${isSold(r) ? " is-sold" : ""}`,
+            cap: { Dvd: "DVD", BluRay: "BD", UltraHdBluRay: "4K" }[r.format],
+            foot: "",
+        }),
+        weight: (r) => (r.edition === "BoxSet" ? 2 : 1),
+        wallNote: "Box sets hang bigger.",
+        trailer: (r) => titlesOf(r)[0],
+        text(r) {
+            const ts = titlesOf(r), only = ts.length === 1 ? ts[0] : null, net = saleNet(r);
+            const long = r.name.length > 60 ? " is-longest" : r.name.length > 16 ? " is-long" : "";
+            return `
+                <h2 class="stage-title${long}"><span>${esc(r.name)}</span></h2>
+                <p class="stage-facts"><span>${esc(label(r))}</span>${only?.releaseYear ? `<span>${only.releaseYear}</span>` : ""}${only ? `<span>${esc(TitleModal.runtimeText(only))}</span>` : ""}</p>
+                ${ts.length > 1 ? `<p class="stage-by">${ts.length} titles: ${esc(ts.map((t) => t.name).join(", "))}</p>` : ts.length ? "" : `<p class="stage-by warn-text">No titles linked</p>`}
+                <p class="stage-paid">${esc([paidText(r), r.boughtOn ? `bought ${day(r.boughtOn)}` : ""].filter(Boolean).join(", "))}</p>
+                ${isSold(r) ? `<p class="stage-paid">${esc(Shelf.saleLine(r))}${net != null ? ` <span class="${net >= 0 ? "is-up" : "is-down"}">${signed(net)}</span>` : ""}</p>` : ""}
+                ${only?.overview ? `<p class="stage-overview">${esc(only.overview)}</p>` : ""}
+                ${r.notes ? `<p class="stage-note">${esc(r.notes)}</p>` : ""}
+                <div class="stage-actions">
+                    <button type="button" class="btn btn-primary" data-stage-open>Open details</button>
+                    ${only?.trailerKey ? `<button type="button" class="btn" data-stage-trailer>Watch trailer</button>` : ""}
+                    <span class="stage-discs">${Shelf.releaseTags(r)}</span>
+                </div>`;
+        },
+    };
+
     // ---------- grid / table ----------
 
     const columns = [
@@ -303,7 +372,17 @@
         document.getElementById("releaseCount").textContent = list.length === pool.length ? "" : `${list.length} of ${pool.length}`;
         const grid = document.getElementById("releasesGrid");
         shown = list;
-        grid.classList.toggle("is-table", view.get() === "table" && list.length > 0);
+        const v = view.get();
+        document.documentElement.dataset.banner = Views.isSlim(v) ? "slim" : "full"; // css/stage.css
+        grid.classList.toggle("is-table", v === "table" && list.length > 0);
+        const own = list.length > 0 && v !== "grid" && v !== "table"; // drawn by stage.js or views.js
+        grid.classList.toggle("is-view", own);
+        if (own) {
+            const options = { source: asRelease, sort: filter.sort, onOpen: (r) => openRelease(r) };
+            if (v === "stage") Stage.render(grid, list, options);
+            else Views.render(v, grid, list, options);
+            return;
+        }
         if (!list.length) {
             grid.innerHTML = releases.length
                 ? pool.length || filter.status === "all"

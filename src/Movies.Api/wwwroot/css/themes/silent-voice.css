@@ -25,6 +25,7 @@
     --tag-film: #2f6fa6;
     --tag-series: #1f7f78;
     --tag-bogdan: #b0406a;
+    --tag-cinema: #7650c0;
     --tag-physical: #8a5a1c;
     --tag-rewatch: #3b7d33;
     --poster-bg: #dbe8f3;
@@ -224,4 +225,33 @@
     [data-theme="silent-voice"] .sv-petals {
         display: none;
     }
+}
+
+/* ---------- the stage ---------- */
+
+[data-banner="slim"][data-theme="silent-voice"] .stat {
+    min-width: 92px;
+    padding: 7px 14px;
+}
+
+[data-banner="slim"][data-theme="silent-voice"] .hero-tagline {
+    font-size: 14px;
+}
+
+[data-theme="silent-voice"] .strip-item[aria-selected="true"] .strip-cover {
+    box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--accent);
+}
+
+@media (max-width: 640px) {
+    [data-banner="slim"][data-theme="silent-voice"] .stat {
+        min-width: 0;
+        width: auto;
+        padding: 4px 12px;
+        border-radius: 999px;
+    }
+}
+
+/* lettering a step towards the text colour, to read on the tinted chip */
+[data-theme="silent-voice"] :is(.tag-bogdan, .tag-cinema) {
+    color: color-mix(in srgb, var(--tag) 60%, var(--ink));
 }

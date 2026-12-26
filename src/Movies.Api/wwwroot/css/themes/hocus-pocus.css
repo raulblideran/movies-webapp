@@ -25,8 +25,9 @@
     --tag-film: #b9f27c;
     --tag-series: #c9a6ff;
     --tag-bogdan: #ff8a98;
+    --tag-cinema: #7fc8ff;
     --tag-physical: #ffb238;
-    --tag-rewatch: #9be36f;
+    --tag-rewatch: #ffe08a;
     --poster-bg: #120b20;
     --overlay: rgba(10, 6, 20, 0.86);
     --focus: #b9f27c;
@@ -251,4 +252,19 @@
     [data-theme="hocus-pocus"] .hp-candles b {
         animation: none;
     }
+}
+
+/* ---------- the stage ---------- */
+
+/* they would float over the title */
+[data-banner="slim"][data-theme="hocus-pocus"] .hp-candles {
+    display: none;
+}
+
+[data-theme="hocus-pocus"] .stage-title {
+    color: #c8f59a;
+}
+
+[data-theme="hocus-pocus"] .strip-item[aria-selected="true"] .strip-cover {
+    box-shadow: 0 0 0 3px #7ac74f, 0 0 24px 4px rgba(122, 199, 79, 0.6);
 }

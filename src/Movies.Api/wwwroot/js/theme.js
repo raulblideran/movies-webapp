@@ -7,6 +7,9 @@
     const v = document.documentElement.dataset.assetVersion || "";
 
     const xs = Array.from({ length: 14 }, (_, i) => `<i style="--i:${i}">✕</i>`).join("");
+    // Halloween's jack-o'-lantern: ribs, a carved face, and the candle behind it (css: .hw-pumpkin, .hw-fire)
+    const FACE = "M118 176 152 120 178 182ZM222 182 248 120 282 176ZM188 206 200 184 212 206ZM88 214 122 230 134 216 148 238 174 242 182 228 196 244 220 243 230 228 246 238 266 230 276 214 312 212 C296 268 252 292 200 292 148 292 104 268 88 214Z";
+    const PUMPKIN = `<svg class="hw-pumpkin" viewBox="0 0 400 350"><defs><radialGradient id="hwSkin" cx="50%" cy="62%" r="62%"><stop offset="0" stop-color="#e8650c"/><stop offset=".55" stop-color="#a83a04"/><stop offset="1" stop-color="#2b0c00"/></radialGradient><radialGradient id="hwFire" cx="50%" cy="78%" r="75%"><stop offset="0" stop-color="#fffbd0"/><stop offset=".4" stop-color="#ffc638"/><stop offset="1" stop-color="#ff6a00"/></radialGradient></defs><path d="M188 58C186 34 176 22 160 14L184 4C204 16 214 34 216 58Z" fill="#3a2c10"/>${[[72, 66], [328, 66], [120, 78], [280, 78], [164, 74], [236, 74], [200, 58]].map(([x, rx]) => `<ellipse cx="${x}" cy="194" rx="${rx}" ry="${Math.round(138 - Math.abs(x - 200) / 5)}" fill="url(#hwSkin)" stroke="#1d0800" stroke-opacity=".55" stroke-width="3"/>`).join("")}<path d="${FACE}" fill="#2a0900" transform="translate(-4 -5)"/><path class="hw-fire" d="${FACE}" fill="url(#hwFire)"/></svg>`;
     const petals = Array.from({ length: 10 }, (_, i) => `<b style="--i:${i}"></b>`).join("");
 
     // Hero photos: film stills come from TMDB's image server (like the posters); the default
@@ -20,6 +23,21 @@
         srcset: `${TMDB}/w780${path} 780w, ${TMDB}/w1280${path} 1280w, ${TMDB}/original${path} 3840w`,
         thumb: `${TMDB}/w300${path}`,
     });
+    // GTA VI: the Vice City logo, and panels like the ones on the series' covers, each with an official screenshot.
+    // Six at a time, shuffled on every load; pos keeps the subject in a tall, narrow panel. (css: .vi-*)
+    const LEONIDA = [
+        ["jason-and-lucia-01", "58% 30%"], ["jason-and-lucia-03", "36% 50%"], ["jason-and-lucia-08", "42% 50%"], ["jason-and-lucia-09", "56% 40%"],
+        ["jason-and-lucia-11", "62% 40%"], ["vice-city-08", "42% 40%"], ["vice-city-11", "24% 40%"], ["vice-city-17", "50% 60%"], ["vice-city-19", "14% 40%"],
+        ["vice-city-24", "50% 60%"], ["vice-city-27", "62% 40%"], ["leonida-keys-01", "70% 60%"], ["leonida-keys-06", "62% 40%"],
+        ["mount-kalaga-national-park-02", "48% 40%"], ["grassrivers-04", "58% 40%"],
+    ];
+    const panels = () => {
+        // the logo covers the first panels, so those are always places, not faces
+        const shuffled = LEONIDA.map((p) => [Math.random(), p]).sort((a, b) => a[0] - b[0]).map(([, p]) => p);
+        const people = shuffled.filter(([file]) => file.startsWith("jason")), places = shuffled.filter(([file]) => !file.startsWith("jason"));
+        const deck = [places[0], places[1], people[0], people[1], places[2], people[2]];
+        return `<div class="vi-panels">${deck.map(([file, pos]) => `<span><img src="img/gta-vi/${file}.webp" style="object-position:${pos}" alt="" decoding="async"></span>`).join("")}</div>`;
+    };
     const SEATS_CREDIT = `Photo: <a class="link" href="https://commons.wikimedia.org/wiki/File:Empty_Movie_Theater_(54280927025).jpg" target="_blank" rel="noopener">Eden, Janine and Jim</a>, <a class="link" href="https://creativecommons.org/licenses/by/2.0" target="_blank" rel="noopener">CC BY 2.0</a>`;
 
     const THEMES = [
@@ -85,7 +103,7 @@
             swatch: "radial-gradient(circle at 50% 55%,#ff7a1a 0 42%,#000 44%)",
             color: "#000000",
             tagline: "The night he came home",
-            art: "",
+            art: PUMPKIN,
             photos: [
                 still("Halloween (1978)", "/aRka9neADW1M0Zf9lF8kW2jEgXe.jpg"),
                 still("Halloween (1978)", "/nC2xGswJAOml7aBTDprujidXbLr.jpg"),
@@ -136,6 +154,18 @@
             color: "#12021f",
             tagline: "Press play",
             art: `<div class="sw-sun"></div><div class="sw-grid"></div>`,
+            photos: [],
+        },
+        {
+            id: "gta-vi",
+            name: "GTA VI",
+            note: "Vice City, Leonida",
+            swatch: "linear-gradient(150deg,#4058d6,#7d43cf 30%,#f4618a 62%,#ffc46b)",
+            thumb: "img/gta-vi/logo.webp",
+            color: "#1d0b33",
+            tagline: "Only in Leonida",
+            art: () => `${panels()}<img class="vi-logo" src="img/gta-vi/logo.webp" alt="">`,
+            credit: `Logo and screenshots from <a class="link" href="https://www.rockstargames.com/VI" target="_blank" rel="noopener">Grand Theft Auto VI</a> © Rockstar Games`,
             photos: [],
         },
         {
@@ -205,8 +235,7 @@
             tagline: "Gotta go fast",
             art: `<div class="sn-rings">${Array.from({ length: 7 }, (_, i) => `<i style="--i:${i}"></i>`).join("")}</div><div class="sn-checker"></div>`,
             photos: [
-                still("Sonic the Hedgehog", "/9V81UUI5MlRYgDCfK5E8iqi0eYM.jpg"),
-                still("Sonic the Hedgehog 2", "/lrP1TQf3stZveNEyviUUcSh8HLA.jpg"),
+                still("Sonic the Hedgehog 2", "/lrP1TQf3stZveNEyviUUcSh8HLA.jpg", "50% 22%"),
                 still("Sonic the Hedgehog 3", "/noPEm6Vu9Lm6QUdTGLOyRgk4M6s.jpg"),
                 still("Sonic the Hedgehog", "/uNufPcKfoflGwErIz12d0fPP8gl.jpg"),
             ],
@@ -247,13 +276,13 @@
     function applyArt(theme) {
         const photo = theme.photos[Math.floor(Math.random() * theme.photos.length)];
         const photoHtml = !photo ? "" : `<img class="hero-photo" src="${photo.src}"${photo.srcset ? ` srcset="${photo.srcset}" sizes="100vw"` : ""}${photo.pos ? ` style="object-position:${photo.pos}"` : ""} alt="" decoding="async"><div class="hero-shade"></div>`;
-        document.querySelectorAll(".hero-art").forEach((el) => (el.innerHTML = photoHtml + theme.art));
+        document.querySelectorAll(".hero-art").forEach((el) => (el.innerHTML = photoHtml + (typeof theme.art === "function" ? theme.art() : theme.art)));
         const tagline = document.getElementById("heroTagline");
         if (tagline) tagline.textContent = theme.tagline;
         const credit = document.getElementById("photoCredit");
         if (credit)
             credit.innerHTML = !photo
-                ? ""
+                ? theme.credit ?? ""
                 : photo.credit ??
                 `Still from ${photo.film} via <a class="link" href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>`;
         document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme.color);
@@ -303,7 +332,7 @@
                     ${THEMES.map(
                         (t) => `
                         <button type="button" role="menuitemradio" aria-checked="${t.id === current}" data-theme-id="${t.id}">
-                            ${t.photos.length ? `<img class="theme-thumb" src="${t.photos[0].thumb}" alt="" loading="lazy">` : `<span class="theme-thumb" style="${t.thumbStyle ?? `background:${t.swatch}`}"></span>`}
+                            ${t.thumb || t.photos.length ? `<img class="theme-thumb${t.thumb ? " is-logo" : ""}" src="${t.thumb ?? t.photos[0].thumb}" alt="" loading="lazy">` : `<span class="theme-thumb" style="${t.thumbStyle ?? `background:${t.swatch}`}"></span>`}
                             <span><span class="theme-name">${t.name}</span><span class="theme-note">${t.note}</span></span>
                         </button>`,
                     ).join("")}

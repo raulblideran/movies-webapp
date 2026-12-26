@@ -37,6 +37,7 @@ public class MoviesDbContext(DbContextOptions<MoviesDbContext> options)
             e.Property(t => t.Comments).HasMaxLength(4000);
             e.Property(t => t.TmdbMediaType).HasMaxLength(10);
             e.Property(t => t.PosterPath).HasMaxLength(200);
+            e.Property(t => t.BackdropPath).HasMaxLength(200);
             e.Property(t => t.Overview).HasMaxLength(4000);
             e.Property(t => t.TrailerKey).HasMaxLength(40);
             e.Property(t => t.CollectionName).HasMaxLength(300);

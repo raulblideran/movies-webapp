@@ -500,6 +500,10 @@ namespace Movies.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("BackdropPath")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("CollectionId")
                         .HasColumnType("INTEGER");
 

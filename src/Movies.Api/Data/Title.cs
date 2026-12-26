@@ -98,6 +98,8 @@ public class Title : ITimestamped
     public string? OriginalLanguage { get; set; }
     /// <summary>ISO 3166-1 codes of the countries it's from, e.g. ["GB", "US"].</summary>
     public List<string> Countries { get; set; } = [];
+    /// <summary>TMDB's wide artwork (no title on it), behind the title on the stage (js/stage.js).</summary>
+    public string? BackdropPath { get; set; }
     /// <summary>When the fields above were last fetched from TMDB; null means never.</summary>
     public DateTime? TmdbSyncedAt { get; set; }
 

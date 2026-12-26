@@ -26,8 +26,9 @@
     --tag-film: #ededed;
     --tag-series: #cfcfcf;
     --tag-bogdan: #ffffff;
+    --tag-cinema: #9a9a9a;
     --tag-physical: #b5b5b5;
-    --tag-rewatch: #dcdcdc;
+    --tag-rewatch: #8c8c8c;
     --poster-bg: #0f0f0f;
     --overlay: rgba(0, 0, 0, 0.88);
     --focus: #ffffff;
@@ -316,4 +317,56 @@
     [data-theme="silent-film"] .sf-scratches i {
         animation: none;
     }
+}
+
+/* ---------- the stage ---------- */
+
+[data-theme="silent-film"] .stage-art img,
+[data-theme="silent-film"] .strip-cover img {
+    filter: grayscale(1) contrast(1.15);
+}
+
+[data-theme="silent-film"] .stage-art img.is-poster {
+    filter: grayscale(1) blur(28px);
+}
+
+[data-theme="silent-film"] .strip-item[aria-selected="true"] .strip-cover {
+    box-shadow: 0 0 0 2px #000, 0 0 0 4px #ededed, 0 0 0 6px #000, 0 0 0 7px #ededed;
+}
+
+/* the other views, in black and white too */
+[data-theme="silent-film"] .view img {
+    filter: grayscale(1) contrast(1.1);
+}
+
+[data-theme="silent-film"] .view button:hover img,
+[data-theme="silent-film"] .view button:focus-visible img,
+[data-theme="silent-film"] .spine-peek img {
+    filter: none;
+}
+
+/* no colours to tell watches apart here, so: grey on your own, white with Bogdan, square for the cinema,
+   a white square for both */
+[data-theme="silent-film"] :is(.pip, .watch-log > li) {
+    --dot: linear-gradient(#8c8c8c, #8c8c8c);
+}
+
+[data-theme="silent-film"] :is(.pip, .watch-log > li).is-bogdan {
+    --dot: linear-gradient(#fff, #fff);
+}
+
+[data-theme="silent-film"] .pip.is-cinema,
+[data-theme="silent-film"] .watch-log > li.is-cinema::after {
+    border-radius: 0;
+}
+
+[data-theme="silent-film"] .tag-bogdan {
+    background: #fff;
+    border-color: #fff;
+    color: #000;
+}
+
+[data-theme="silent-film"] .tag-cinema {
+    border-radius: 0;
+    color: #ededed;
 }

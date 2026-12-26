@@ -25,6 +25,7 @@
     --tag-film: #ffd36b;
     --tag-series: #9fd8b5;
     --tag-bogdan: #f6a6c1;
+    --tag-cinema: #8fc4ff;
     --tag-physical: #ff9a5a;
     --tag-rewatch: #b8d96a;
     --poster-bg: #26100a;
@@ -185,4 +186,10 @@
 
 [data-theme="lion-king"] .footer {
     border-top-color: rgba(255, 178, 56, 0.3);
+}
+
+/* ---------- the stage ---------- */
+
+[data-theme="lion-king"] .strip-item[aria-selected="true"] .strip-cover {
+    box-shadow: 0 0 0 3px #ffd36b, 0 0 24px 4px rgba(232, 102, 28, 0.7);
 }

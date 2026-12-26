@@ -23,6 +23,7 @@
     --tag-film: #8fc1ff;
     --tag-series: #7fe0d4;
     --tag-bogdan: #d9a2ff;
+    --tag-cinema: #ff7f6e;
     --tag-physical: #ffb27a;
     --tag-rewatch: #9be38f;
     --poster-bg: #1b0407;
@@ -855,6 +856,11 @@ textarea.code {
     margin: 0 auto;
 }
 
+/* nothing in them (signed out): they mustn't leave a gap at the end of the row */
+.toolbar-row > div:empty {
+    display: none;
+}
+
 /* a second row (the filter chips) sits a little below the first */
 .toolbar-row + .toolbar-row {
     margin-top: 10px;
@@ -936,6 +942,7 @@ input[type="search"]::-webkit-search-cancel-button {
 
 .search svg {
     position: absolute;
+    z-index: 1; /* over the input, which has a background of its own */
     left: 12px;
     top: 50%;
     width: 16px;
@@ -1111,7 +1118,7 @@ input[type="search"]::-webkit-search-cancel-button {
         font-size: 11px;
     }
     #cardsGrid .card .rating {
-        top: 5px;
+        bottom: -8px;
         right: 5px;
         padding: 2px 7px;
         font-size: 13px;
@@ -1175,10 +1182,23 @@ input[type="search"]::-webkit-search-cancel-button {
     outline: none;
 }
 
+/* the rating straddles the poster's foot, clear of the film's name on it */
+.card-art {
+    position: relative;
+}
+
 .card .rating {
     position: absolute;
-    top: 8px;
+    bottom: -12px;
     right: 8px;
+}
+
+/* the name's first line stops short of the rating hanging over it */
+.card-art:has(> .rating) + .card-body .card-title::before {
+    content: "";
+    float: right;
+    width: 56px;
+    height: 10px;
 }
 
 .card-body {
@@ -1277,7 +1297,7 @@ input[type="search"]::-webkit-search-cancel-button {
     --tag: var(--tag-bogdan);
 }
 .tag-cinema {
-    --tag: var(--accent);
+    --tag: var(--tag-cinema);
 }
 .tag-physical {
     --tag: var(--tag-physical);
@@ -1628,7 +1648,9 @@ a.tag-own:focus-visible {
     gap: 16px;
     padding: 60px 22px 24px;
     border-left: 2px dashed var(--line-strong);
-    background: color-mix(in srgb, var(--poster-bg) 55%, var(--surface));
+    /* as an image: with a plain colour, Chromium paints the stub black once .has-more masks it */
+    --stub-bg: color-mix(in srgb, var(--poster-bg) 55%, var(--surface));
+    background: linear-gradient(var(--stub-bg), var(--stub-bg));
     text-align: center;
 }
 
@@ -1715,8 +1737,8 @@ a.tag-own:focus-visible {
 }
 
 /* A line through the dates, in order. Labels sit under each point. */
-/* Watch history: a line down the left with a point for each watch, oldest first. Bogdan's watches are in
-   his colour and cinema ones ringed; the ones with no date, at the end, and the day it went on the
+/* Watch history: a line down the left with a point for each watch, oldest first. the colour says
+   what kind it was; the ones with no date, at the end, and the day it went on the
    watchlist are hollow. An editor can open any of them (.watch-edit). */
 .watch-log {
     display: flex;
@@ -1754,31 +1776,40 @@ a.tag-own:focus-visible {
     display: none;
 }
 
+/* what kind of watch it was, for these points and the dots on the cards: on your own, with Bogdan, in the
+   cinema, or half and half for both */
+.pip,
+.watch-log > li {
+    --dot: linear-gradient(var(--accent), var(--accent));
+}
+
+:is(.pip, .watch-log > li).is-bogdan {
+    --dot: linear-gradient(var(--tag-bogdan), var(--tag-bogdan));
+}
+
+:is(.pip, .watch-log > li).is-cinema {
+    --dot: linear-gradient(var(--tag-cinema), var(--tag-cinema));
+}
+
+:is(.pip, .watch-log > li).is-bogdan.is-cinema {
+    --dot: linear-gradient(90deg, var(--tag-bogdan) 50%, var(--tag-cinema) 50%);
+}
+
 .watch-log > li::after {
     content: "";
     position: absolute;
-    top: 4px;
-    left: 0;
-    width: 14px;
-    height: 14px;
-    border: 2px solid var(--surface);
+    top: 2px;
+    left: -2px;
+    width: 18px;
+    height: 18px;
     border-radius: 50%;
-    background: var(--accent);
-    box-shadow: 0 0 0 2px var(--accent);
-}
-
-.watch-log > li.is-bogdan::after {
-    background: var(--tag-bogdan);
-    box-shadow: 0 0 0 2px var(--tag-bogdan);
-}
-
-.watch-log > li.is-cinema::after {
-    box-shadow: 0 0 0 2px var(--accent), 0 0 0 4px var(--surface), 0 0 0 5px var(--ink-2);
+    /* a ring of the surface's colour between the middle and the edge */
+    background: radial-gradient(circle, transparent 4.6px, var(--surface) 5.2px 6.6px, transparent 7.2px), var(--dot);
 }
 
 .watch-log > li.is-undated::after,
 .watch-log > li.is-watchlist::after {
-    background: var(--surface);
+    background: radial-gradient(circle, var(--surface) 6.6px, transparent 7.2px), var(--dot);
 }
 
 .watch-line {
@@ -5578,7 +5609,7 @@ a.tag-own:focus-visible {
 
 /* ---------- watches: dots on the cards, the editor's rows, the watch dialog, the Watches page ---------- */
 
-/* one dot per watch: hollow with no date, Bogdan's colour with him, ringed for the cinema */
+/* one dot per watch, coloured by what kind it was (--dot, with the watch history), hollow with no date */
 .pips {
     display: flex;
     flex-wrap: wrap;
@@ -5590,23 +5621,13 @@ a.tag-own:focus-visible {
 .pip {
     width: 10px;
     height: 10px;
-    border: 2px solid var(--accent);
     border-radius: 50%;
-    background: var(--accent);
-}
-
-.pip.is-bogdan {
-    border-color: var(--tag-bogdan);
-    background: var(--tag-bogdan);
+    background: var(--dot);
 }
 
 .pip.is-undated {
-    background: transparent;
-}
-
-.pip.is-cinema {
-    outline: 1.5px solid var(--ink-2);
-    outline-offset: 1.5px;
+    -webkit-mask-image: radial-gradient(circle, transparent 2.6px, #000 3.2px);
+    mask-image: radial-gradient(circle, transparent 2.6px, #000 3.2px);
 }
 
 .pip-more,

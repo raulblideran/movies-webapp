@@ -25,6 +25,7 @@
     --tag-film: #ffffff;
     --tag-series: #cfe3ff;
     --tag-bogdan: #ff6b74;
+    --tag-cinema: #7fa6ff;
     --tag-physical: #ffd76a;
     --tag-rewatch: #a5f0c0;
     --poster-bg: #0a0a0a;
@@ -38,7 +39,7 @@
     --chart-5: #c35eae;
     --chart-6: #886a01;
     --chart-7: #149d99;
-    --hero-shade: linear-gradient(180deg, rgba(7, 7, 7, 0.35) 0%, rgba(7, 7, 7, 0.6) 60%, rgba(7, 7, 7, 0.97) 100%);
+    --hero-shade: linear-gradient(180deg, rgba(7, 7, 7, 0.1) 0%, rgba(7, 7, 7, 0.4) 60%, rgba(7, 7, 7, 0.97) 100%);
 
     --font-display: "Anton", Impact, sans-serif;
     --font-body: "Work Sans", system-ui, sans-serif;
@@ -166,8 +167,8 @@
 }
 
 [data-theme="michael-jackson"] .mj-floor i {
-    background: #161616;
-    box-shadow: inset 0 0 0 1px #2a2a2a;
+    background: #2b2b2b;
+    box-shadow: inset 0 0 0 1px #6a6a6a;
     animation: mj-step 7s ease-in-out calc(var(--i) * 0.25s + mod(var(--i) * 3, 7) * 0.4s) infinite;
 }
 
@@ -175,8 +176,8 @@
     0%,
     12%,
     100% {
-        background: #161616;
-        box-shadow: inset 0 0 0 1px #2a2a2a;
+        background: #2b2b2b;
+        box-shadow: inset 0 0 0 1px #6a6a6a;
     }
     4% {
         background: #fff4c8;
@@ -232,4 +233,85 @@
     [data-theme="michael-jackson"] .mj-floor i {
         animation: none;
     }
+}
+
+/* ---------- the stage: one spotlight, and the pavement under the covers ---------- */
+
+/* the pavement moves to the strip */
+[data-banner="slim"][data-theme="michael-jackson"] .mj-floor {
+    display: none;
+}
+
+[data-banner="slim"][data-theme="michael-jackson"] .hero {
+    padding-bottom: 18px;
+}
+
+[data-banner="slim"][data-theme="michael-jackson"] .hero-tagline {
+    font-size: 16px;
+}
+
+[data-banner="slim"][data-theme="michael-jackson"] .hero-stats {
+    gap: 6px;
+}
+
+[data-banner="slim"][data-theme="michael-jackson"] .stat {
+    min-width: 84px;
+    padding: 6px 12px;
+}
+
+[data-theme="michael-jackson"] .stage-shade::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        conic-gradient(from 194deg at 88% -12%, transparent 0deg, rgba(255, 246, 214, 0.34) 9deg, rgba(255, 246, 214, 0.34) 27deg, transparent 38deg),
+        linear-gradient(90deg, transparent 45%, rgba(0, 0, 0, 0.3));
+    mix-blend-mode: screen;
+    -webkit-mask: linear-gradient(#000 60%, transparent calc(100% - 130px));
+    mask: linear-gradient(#000 60%, transparent calc(100% - 130px));
+}
+
+[data-theme="michael-jackson"] .stage-text {
+    padding: 18px 0 8px;
+}
+
+[data-theme="michael-jackson"] .stage-title {
+    text-shadow: 0 0 18px rgba(255, 255, 255, 0.4), 0 4px 0 #000;
+}
+
+[data-theme="michael-jackson"] .strip-track {
+    gap: 8px;
+    padding-top: 28px;
+    padding-bottom: 42px;
+    background: linear-gradient(transparent calc(100% - 46px), #0b0b0b calc(100% - 46px));
+}
+
+/* a paving slab each, in perspective; it lights when you step on it */
+[data-theme="michael-jackson"] .strip-item::after {
+    content: "";
+    position: absolute;
+    top: calc(100% + 5px);
+    left: -3px;
+    right: -3px;
+    height: 32px;
+    background: linear-gradient(#2c2c2c, #1b1b1b);
+    box-shadow: inset 0 0 0 2px #575757;
+    transform: perspective(170px) rotateX(24deg);
+    transform-origin: 50% 0;
+    transition: background-color 0.15s, box-shadow 0.15s;
+}
+
+[data-theme="michael-jackson"] .strip-item:hover::after,
+[data-theme="michael-jackson"] .strip-item[aria-selected="true"]::after {
+    background: radial-gradient(circle at 50% 45%, #fffdf3, #ffeeb0 60%, #f2c95e);
+    box-shadow: 0 0 30px 4px rgba(255, 230, 150, 0.75), inset 0 0 0 2px #fff;
+}
+
+[data-theme="michael-jackson"] .strip-item[aria-selected="true"]::after {
+    left: -9px;
+    right: -9px;
+}
+
+[data-theme="michael-jackson"] .strip-item[aria-selected="true"] .strip-cover {
+    box-shadow: 0 0 0 2px #fff, 0 0 26px rgba(255, 230, 150, 0.7);
 }

@@ -25,6 +25,7 @@
     --tag-film: #7fc4ff;
     --tag-series: #6ff0d0;
     --tag-bogdan: #ff8fd1;
+    --tag-cinema: #b79bff;
     --tag-physical: #ffb400;
     --tag-rewatch: #4dff7c;
     --poster-bg: #0f0c20;
@@ -288,4 +289,47 @@
 
 [data-theme="back-to-the-future"] .footer strong {
     color: var(--gold);
+}
+
+/* ---------- the stage ---------- */
+
+[data-banner="slim"][data-theme="back-to-the-future"] .hero {
+    padding: 16px 24px 24px;
+}
+
+[data-banner="slim"][data-theme="back-to-the-future"] .hero-stats {
+    grid-template-columns: repeat(5, auto);
+    gap: 6px;
+    padding: 7px;
+}
+
+[data-banner="slim"][data-theme="back-to-the-future"] .stat {
+    gap: 4px;
+}
+
+[data-banner="slim"][data-theme="back-to-the-future"] .stat dd {
+    padding: 5px 12px;
+    font-size: 22px;
+}
+
+[data-banner="slim"][data-theme="back-to-the-future"] .stat dt {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+}
+
+[data-banner="slim"][data-theme="back-to-the-future"] .bttf-trail {
+    height: 6px;
+    bottom: 12px;
+}
+
+[data-banner="slim"][data-theme="back-to-the-future"] .bttf-trail + .bttf-trail {
+    bottom: 2px;
+}
+
+[data-theme="back-to-the-future"] .stage-title {
+    font-style: italic;
+}
+
+[data-theme="back-to-the-future"] .strip-item[aria-selected="true"] .strip-cover {
+    box-shadow: 0 0 0 3px #ffd23f, 0 0 20px 4px rgba(255, 106, 19, 0.75);
 }

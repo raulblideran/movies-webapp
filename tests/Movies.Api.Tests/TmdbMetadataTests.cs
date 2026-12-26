@@ -20,7 +20,7 @@ public class TmdbMetadataTests : IClassFixture<TestApp>
     {
         var d = TmdbDetails.From("movie", Parse("""
         {
-          "id": 348, "title": "Alien", "release_date": "1979-05-25", "runtime": 117,
+          "id": 348, "title": "Alien", "release_date": "1979-05-25", "runtime": 117, "backdrop_path": "/ship.jpg",
           "overview": "  The crew of a commercial spacecraft…  ",
           "belongs_to_collection": { "id": 8091, "name": "Alien Collection" },
           "videos": { "results": [
@@ -51,6 +51,7 @@ public class TmdbMetadataTests : IClassFixture<TestApp>
             d.Credits!.Select(c => $"{c.Name}:{c.Job}"));
         Assert.Equal("/sw.jpg", d.Credits![1].ProfilePath);
         Assert.Null(d.UkReleaseDate); // no release_dates in the answer
+        Assert.Equal("/ship.jpg", d.BackdropPath);
     }
 
     [Fact]
@@ -95,6 +96,7 @@ public class TmdbMetadataTests : IClassFixture<TestApp>
         Assert.Equal(new DateOnly(2011, 4, 17), d.ReleaseDate); // its first air date
         Assert.Null(d.CollectionId);
         Assert.Null(d.TrailerKey);
+        Assert.Null(d.BackdropPath); // TMDB has no artwork for it
         Assert.Equal(new[] { "David Benioff:Creator", "D. B. Weiss:Creator", "Emilia Clarke:Cast", "Guest:Cast" },
             d.Credits!.Select(c => $"{c.Name}:{c.Job}"));
     }
@@ -116,6 +118,7 @@ public class TmdbMetadataTests : IClassFixture<TestApp>
             t.Runtime = 117;
             t.Overview = "In space no one can hear you scream.";
             t.TrailerKey = "abc";
+            t.BackdropPath = "/ship.jpg";
             t.CollectionId = 8091;
             t.CollectionName = "Alien Collection";
             t.Credits = [new(9, "Ridley Scott", "/rs.jpg", Credit.Director, 0), new(1, "Sigourney Weaver", null, Credit.Cast, 0)];
@@ -128,6 +131,7 @@ public class TmdbMetadataTests : IClassFixture<TestApp>
             .Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(117, moved.GetProperty("runtime").GetInt32());
         Assert.Equal("Alien Collection", moved.GetProperty("collectionName").GetString());
+        Assert.Equal("/ship.jpg", moved.GetProperty("backdropPath").GetString());
         Assert.Equal("Ridley Scott", moved.GetProperty("directors")[0].GetString());
         Assert.Equal("Sigourney Weaver", moved.GetProperty("cast")[0].GetString());
 
@@ -144,6 +148,7 @@ public class TmdbMetadataTests : IClassFixture<TestApp>
             .Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(JsonValueKind.Null, cleared.GetProperty("runtime").ValueKind);
         Assert.Equal(JsonValueKind.Null, cleared.GetProperty("collectionId").ValueKind);
+        Assert.Equal(JsonValueKind.Null, cleared.GetProperty("backdropPath").ValueKind);
         Assert.Empty(cleared.GetProperty("directors").EnumerateArray());
     }
 

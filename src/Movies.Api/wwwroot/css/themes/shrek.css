@@ -1,11 +1,11 @@
-/* Shrek 1-4: the swamp, and the storybook it opens with. Ogre green, swamp mud, a hand-painted
+/* Shrek 1-4: the swamp, and the storybook it opens with (the page the stage's words are on). Ogre green, swamp mud, a hand-painted
    wooden sign for the tagline, and ratings as onions (they have layers). */
 
 @import url("https://fonts.googleapis.com/css2?family=Uncial+Antiqua&family=Nunito:ital,wght@0,400;0,600;0,800;0,900;1,400&display=swap");
 
 :root[data-theme="shrek"] {
-    --bg: #161d0d;
-    --bg-2: #2b3a17;
+    --bg: #26350f;
+    --bg-2: #4c6b1a;
     --surface: #212b12;
     --surface-2: #121809;
     --raised: #2c3918;
@@ -25,8 +25,9 @@
     --tag-film: #c9e265;
     --tag-series: #8fd3c4;
     --tag-bogdan: #e9a4c8;
+    --tag-cinema: #8fb8f0;
     --tag-physical: #e0a96a;
-    --tag-rewatch: #b6dc5a;
+    --tag-rewatch: #f4d35e;
     --poster-bg: #121809;
     --overlay: rgba(12, 16, 6, 0.86);
     --focus: #f2c14e;
@@ -38,7 +39,7 @@
     --chart-5: #009f8a;
     --chart-6: #95630f;
     --chart-7: #cb5b9c;
-    --hero-shade: linear-gradient(180deg, rgba(22, 29, 13, 0.2) 0%, rgba(22, 29, 13, 0.55) 62%, rgba(22, 29, 13, 0.97) 100%);
+    --hero-shade: linear-gradient(180deg, rgba(38, 53, 15, 0.05) 0%, rgba(38, 53, 15, 0.35) 62%, rgba(38, 53, 15, 0.97) 100%);
 
     --font-display: "Uncial Antiqua", Georgia, serif;
     --font-body: "Nunito", system-ui, sans-serif;
@@ -132,7 +133,7 @@
 /* ---------- pieces ---------- */
 
 [data-theme="shrek"] .toolbar::before {
-    background: rgba(22, 29, 13, 0.92);
+    background: rgba(30, 42, 12, 0.94);
 }
 
 [data-theme="shrek"] .btn-primary {
@@ -194,4 +195,130 @@
 
 [data-theme="shrek"] .footer strong {
     color: #c9e265;
+}
+
+/* ---------- the stage: a page of the storybook, in the swamp ---------- */
+
+[data-banner="slim"][data-theme="shrek"] .hero-tagline {
+    margin-bottom: 6px;
+    padding: 4px 18px 5px;
+    font-size: 15px;
+    transform: rotate(-1.5deg);
+}
+
+[data-banner="slim"][data-theme="shrek"] .hero {
+    padding-block: 14px;
+}
+
+/* the picture stays clear: the page has a ground of its own */
+[data-theme="shrek"] .stage-shade {
+    background: linear-gradient(0deg, var(--bg) 0, color-mix(in srgb, var(--bg) 60%, transparent) 130px, transparent 260px);
+}
+
+/* parchment, with everything on it in ink */
+[data-theme="shrek"] .stage-text {
+    --ink: #35200d;
+    --ink-2: #553a1f;
+    --ink-3: #75573a;
+    --line-strong: #9a7440;
+    --accent: #3f6212;
+    --accent-ink: #fbf3d9;
+    --tag-bogdan: #a3256b;
+    --tag-cinema: #1f5c99;
+    flex: none;
+    width: min(560px, 100%);
+    margin: auto 0;
+    padding: 18px 32px 18px;
+    color: var(--ink);
+    background:
+        radial-gradient(130% 110% at 50% 45%, transparent 62%, rgba(120, 76, 24, 0.42) 100%),
+        linear-gradient(90deg, rgba(90, 52, 14, 0.4), transparent 26px),
+        #f0e0b4;
+    border-radius: 3px 10px 8px 3px;
+    /* the pages under it, then the green cover */
+    box-shadow:
+        2px 3px 0 #dcc791,
+        4px 6px 0 #c4ab70,
+        6px 9px 0 #ddc890,
+        6px 9px 0 6px #33500f,
+        0 22px 44px 8px rgba(0, 0, 0, 0.5);
+}
+
+[data-theme="shrek"] .stage-title {
+    font-size: clamp(30px, 3.4vw, 50px);
+    line-height: 1.05;
+    color: #35200d;
+}
+
+[data-theme="shrek"] .stage-title.is-long {
+    font-size: clamp(26px, 2.6vw, 38px);
+}
+
+[data-theme="shrek"] .stage-title.is-longest {
+    font-size: clamp(20px, 1.8vw, 26px);
+}
+
+/* the synopsis opens like a chapter: an illuminated capital */
+[data-theme="shrek"] .stage-overview {
+    display: block;
+    max-height: 4.65em;
+    -webkit-line-clamp: none;
+}
+
+/* its last line fades when there's more (line-clamp's "…" can't be had with the capital) */
+[data-theme="shrek"] .stage-overview.is-cut {
+    -webkit-mask: linear-gradient(#000, #000) 0 0 / 100% calc(100% - 1.5em) no-repeat, linear-gradient(90deg, #000 55%, transparent) 0 100% / 100% 1.55em no-repeat;
+    mask: linear-gradient(#000, #000) 0 0 / 100% calc(100% - 1.5em) no-repeat, linear-gradient(90deg, #000 55%, transparent) 0 100% / 100% 1.55em no-repeat;
+}
+
+[data-theme="shrek"] .stage-facts,
+[data-theme="shrek"] .stage-verdict,
+[data-theme="shrek"] .stage-overview,
+[data-theme="shrek"] .stage-actions {
+    margin-top: 12px;
+}
+
+[data-theme="shrek"] .stage-overview::first-letter {
+    float: left;
+    margin: 0.06em 0.16em 0 0;
+    padding: 0.08em 0.18em 0.1em;
+    border: 2px solid #c08a2a;
+    border-radius: 3px;
+    background: #8c2a1c;
+    font-family: var(--font-display);
+    font-size: 2.5em;
+    line-height: 0.86;
+    color: #f6dc8c;
+}
+
+[data-theme="shrek"] .stage-verdict .rating-large {
+    min-width: 54px;
+    height: 54px;
+    font-size: 21px;
+}
+
+/* a fence round the swamp: two rails and their posts, in the mud */
+[data-theme="shrek"] .strip-track {
+    gap: 20px; /* the fence shows between them */
+    padding-top: 30px;
+    padding-bottom: 24px;
+    background:
+        linear-gradient(#5f8a1e 0 4px, #36230f 4px) 0 100% / 100% 16px no-repeat,
+        repeating-linear-gradient(90deg, #3d2712 0 2px, #7d5530 2px 13px, #5a3a1c 13px 16px, transparent 16px 96px) 0 100% / auto 112px repeat-x,
+        linear-gradient(#8a6038 0 9px, #4a2f16 9px 12px) 0 calc(100% - 78px) / 100% 12px no-repeat,
+        linear-gradient(#8a6038 0 9px, #4a2f16 9px 12px) 0 calc(100% - 38px) / 100% 12px no-repeat;
+}
+
+[data-theme="shrek"] .strip-item[aria-selected="true"] .strip-cover {
+    box-shadow: 0 0 0 4px #a4c639, 0 0 0 6px #26350f;
+}
+
+@media (max-width: 640px) {
+    [data-theme="shrek"] .stage-text {
+        margin: 20px 6px 26px 0;
+        padding: 20px 20px 22px 24px;
+    }
+    [data-theme="shrek"] .stage-overview {
+        max-height: 6.2em;
+    }
 }

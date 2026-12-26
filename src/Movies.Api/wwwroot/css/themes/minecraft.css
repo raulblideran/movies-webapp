@@ -1,7 +1,8 @@
 /* Minecraft: the title screen and inventory. A dirt menu background, a grass-block top bar,
    stone-grey bevelled buttons, the yellow splash text, and stats as hotbar slots. */
 
-@import url("https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap");
+/* Pixelify Sans's 2, 5 and 8 look alike, so it's kept for the logo; DotGothic16 has clear digits. */
+@import url("https://fonts.googleapis.com/css2?family=DotGothic16&family=Jersey+10&family=Pixelify+Sans:wght@700&display=swap");
 
 :root[data-theme="minecraft"] {
     --mc-dirt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%23866043' d='M0 0h1v1h-1zM1 0h1v1h-1zM3 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM8 0h1v1h-1zM10 0h1v1h-1zM11 0h1v1h-1zM14 0h1v1h-1zM15 0h1v1h-1zM3 1h1v1h-1zM5 1h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM12 1h1v1h-1zM15 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM6 2h1v1h-1zM9 2h1v1h-1zM12 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM13 3h1v1h-1zM6 4h1v1h-1zM11 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM0 5h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM14 5h1v1h-1zM0 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM3 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM13 7h1v1h-1zM14 7h1v1h-1zM15 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM11 9h1v1h-1zM13 9h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM0 11h1v1h-1zM2 11h1v1h-1zM3 11h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM13 11h1v1h-1zM14 11h1v1h-1zM15 11h1v1h-1zM0 12h1v1h-1zM1 12h1v1h-1zM8 12h1v1h-1zM14 12h1v1h-1zM0 13h1v1h-1zM3 13h1v1h-1zM7 13h1v1h-1zM8 13h1v1h-1zM9 13h1v1h-1zM12 13h1v1h-1zM0 14h1v1h-1zM2 14h1v1h-1zM3 14h1v1h-1zM11 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM14 14h1v1h-1zM0 15h1v1h-1zM2 15h1v1h-1zM4 15h1v1h-1zM13 15h1v1h-1zM15 15h1v1h-1z'/%3E%3Cpath fill='%2379553a' d='M2 0h1v1h-1zM4 0h1v1h-1zM7 0h1v1h-1zM9 0h1v1h-1zM12 0h1v1h-1zM0 1h1v1h-1zM2 1h1v1h-1zM13 1h1v1h-1zM14 1h1v1h-1zM0 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM11 2h1v1h-1zM13 2h1v1h-1zM14 2h1v1h-1zM4 3h1v1h-1zM7 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM14 3h1v1h-1zM15 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM8 4h1v1h-1zM13 4h1v1h-1zM15 4h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM15 5h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM11 6h1v1h-1zM13 6h1v1h-1zM15 6h1v1h-1zM0 7h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM11 7h1v1h-1zM8 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM14 9h1v1h-1zM1 10h1v1h-1zM6 10h1v1h-1zM1 11h1v1h-1zM7 11h1v1h-1zM9 11h1v1h-1zM2 12h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM9 12h1v1h-1zM13 12h1v1h-1zM4 13h1v1h-1zM15 13h1v1h-1zM1 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM15 14h1v1h-1zM1 15h1v1h-1zM5 15h1v1h-1zM6 15h1v1h-1zM8 15h1v1h-1zM10 15h1v1h-1zM11 15h1v1h-1zM12 15h1v1h-1zM14 15h1v1h-1z'/%3E%3Cpath fill='%23966c4a' d='M13 0h1v1h-1zM6 1h1v1h-1zM11 1h1v1h-1zM10 2h1v1h-1zM15 2h1v1h-1zM0 3h1v1h-1zM5 3h1v1h-1zM10 3h1v1h-1zM12 3h1v1h-1zM2 4h1v1h-1zM7 4h1v1h-1zM10 4h1v1h-1zM3 5h1v1h-1zM7 5h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM7 8h1v1h-1zM14 8h1v1h-1zM6 9h1v1h-1zM0 10h1v1h-1zM5 10h1v1h-1zM7 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM13 10h1v1h-1zM14 10h1v1h-1zM15 10h1v1h-1zM4 12h1v1h-1zM7 12h1v1h-1zM11 12h1v1h-1zM12 12h1v1h-1zM15 12h1v1h-1zM1 13h1v1h-1zM6 13h1v1h-1zM11 13h1v1h-1zM13 13h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1z'/%3E%3Cpath fill='%235d4130' d='M1 1h1v1h-1zM3 4h1v1h-1zM11 5h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM14 6h1v1h-1zM4 7h1v1h-1zM9 9h1v1h-1zM8 11h1v1h-1zM10 11h1v1h-1zM12 11h1v1h-1zM3 12h1v1h-1zM10 12h1v1h-1zM5 13h1v1h-1zM10 13h1v1h-1zM7 14h1v1h-1zM3 15h1v1h-1zM7 15h1v1h-1zM9 15h1v1h-1z'/%3E%3Cpath fill='%23b9855c' d='M4 1h1v1h-1zM2 3h1v1h-1zM9 4h1v1h-1zM15 8h1v1h-1zM15 9h1v1h-1zM11 10h1v1h-1zM11 11h1v1h-1zM2 13h1v1h-1zM14 13h1v1h-1zM4 14h1v1h-1z'/%3E%3C/svg%3E");
@@ -28,8 +29,9 @@
     --tag-film: #55ffff;
     --tag-series: #55ff55;
     --tag-bogdan: #ff55ff;
+    --tag-cinema: #ff5555;
     --tag-physical: #ffaa00;
-    --tag-rewatch: #80ff20;
+    --tag-rewatch: #ffff55;
     --poster-bg: #1e1e1e;
     --overlay: rgba(0, 0, 0, 0.75);
     --focus: #ffff55;
@@ -43,9 +45,9 @@
     --chart-7: #8c73e1;
     --hero-shade: linear-gradient(180deg, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.45) 65%, rgba(31, 22, 14, 0.96) 100%);
 
-    --font-display: "Pixelify Sans", monospace;
-    --font-body: "Pixelify Sans", system-ui, sans-serif;
-    --display-weight: 700;
+    --font-display: "Jersey 10", "DotGothic16", monospace;
+    --font-body: "DotGothic16", system-ui, sans-serif;
+    --display-weight: 400;
     --display-case: none;
     --display-tracking: 0.01em;
 
@@ -144,16 +146,18 @@
     position: relative;
 }
 
+/* a slab of pale stone with a black outline, standing clear of the picture behind */
 [data-theme="minecraft"] .hero-title {
+    font-family: "Pixelify Sans", monospace;
     font-weight: 700;
     font-size: clamp(40px, 7vw, 92px);
     line-height: 1;
-    background: var(--mc-stone) 0 0 / 40px 40px;
+    background: linear-gradient(rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.4)), var(--mc-stone) 0 0 / 40px 40px;
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
     text-shadow: none;
-    filter: drop-shadow(0 5px 0 #4a4a4a) drop-shadow(0 4px 0 #262626) drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000);
+    filter: drop-shadow(2px 0 0 #111) drop-shadow(-2px 0 0 #111) drop-shadow(0 -2px 0 #111) drop-shadow(0 5px 0 #3a3a3a) drop-shadow(0 3px 0 #111);
 }
 
 /* The yellow splash text, tilted and pulsing like the title screen */
@@ -280,10 +284,10 @@
 [data-theme="minecraft"] .rating {
     -webkit-mask: none;
     mask: none;
-    top: 4px;
+    bottom: -8px;
     right: 4px;
     padding: 2px 6px;
-    background: rgba(0, 0, 0, 0.55);
+    background: rgba(0, 0, 0, 0.85); /* half of it hangs below the poster */
     color: #80ff20;
     font-family: var(--font-display);
     font-weight: 700;
@@ -338,4 +342,137 @@
 
 [data-theme="minecraft"] .footer strong {
     color: #ffff55;
+}
+
+/* ---------- the stage: the hotbar, and an item's tooltip ---------- */
+
+[data-banner="slim"][data-theme="minecraft"] .marquee-board {
+    position: static;
+}
+
+[data-banner="slim"][data-theme="minecraft"] .hero-title {
+    filter: drop-shadow(2px 0 0 #111) drop-shadow(-2px 0 0 #111) drop-shadow(0 -2px 0 #111) drop-shadow(0 4px 0 #111);
+}
+
+[data-banner="slim"][data-theme="minecraft"] .hero-tagline {
+    position: static;
+    margin: 0 0 6px;
+    font-size: 20px;
+    transform: none;
+    animation: none;
+}
+
+[data-banner="slim"][data-theme="minecraft"] .hero-stats {
+    padding: 4px;
+    gap: 0;
+}
+
+[data-banner="slim"][data-theme="minecraft"] .stat {
+    width: auto;
+    min-width: 84px;
+    height: 58px;
+    padding: 3px 7px;
+}
+
+[data-banner="slim"][data-theme="minecraft"] .stat dt {
+    font-size: 17px;
+    line-height: 1;
+}
+
+[data-theme="minecraft"] .stage-shade {
+    background: linear-gradient(0deg, var(--bg) 0, color-mix(in srgb, var(--bg) 70%, transparent) 120px, transparent 260px);
+}
+
+[data-theme="minecraft"] .stage-text {
+    flex: none;
+    width: min(580px, 100%);
+    margin: auto 0;
+    padding: 14px 20px 16px;
+    background: rgba(16, 0, 16, 0.94);
+    border: 3px solid;
+    border-image: linear-gradient(#5000ff, #28007f) 1;
+    outline: 3px solid #100010;
+}
+
+[data-theme="minecraft"] .stage-facts,
+[data-theme="minecraft"] .stage-verdict,
+[data-theme="minecraft"] .stage-overview,
+[data-theme="minecraft"] .stage-actions {
+    margin-top: 12px;
+}
+
+[data-theme="minecraft"] .stage-title {
+    font-size: clamp(42px, 4.4vw, 66px);
+    line-height: 0.85;
+    color: #ffff55;
+    text-shadow: 3px 3px 0 #3f3f15;
+}
+
+[data-theme="minecraft"] .stage-title.is-long {
+    font-size: clamp(36px, 3.4vw, 50px);
+}
+
+[data-theme="minecraft"] .stage-title.is-longest {
+    font-size: 30px;
+}
+
+[data-theme="minecraft"] .stage-note {
+    font-style: normal;
+    color: #ff9cff;
+}
+
+[data-theme="minecraft"] .strip-track {
+    gap: 0;
+    padding-top: 22px;
+    padding-bottom: 16px;
+}
+
+[data-theme="minecraft"] .strip-item {
+    width: calc(var(--strip-cover) + 20px);
+    padding: 7px;
+    border: 3px solid;
+    border-color: #373737 #fff #fff #373737;
+    background: #8b8b8b;
+    box-shadow: 0 0 0 3px #000;
+}
+
+[data-theme="minecraft"] .strip-item:hover {
+    background: #c5c5c5;
+}
+
+[data-theme="minecraft"] .strip-item:hover .strip-cover {
+    transform: none;
+}
+
+[data-theme="minecraft"] .strip-cover {
+    box-shadow: none;
+}
+
+[data-theme="minecraft"] .strip-item[aria-selected="true"] {
+    margin: 0;
+    border-color: #fff;
+    background: #c5c5c5;
+    box-shadow: 0 0 0 5px #fff, 0 0 0 9px #000;
+}
+
+[data-theme="minecraft"] .strip-item[aria-selected="true"] .strip-cover {
+    transform: none;
+    box-shadow: none;
+}
+
+[data-theme="minecraft"] .strip-step {
+    border-radius: 0;
+    border: 3px solid #000;
+    background: var(--mc-stone) 0 0 / 48px 48px;
+}
+
+@media (max-width: 640px) {
+    [data-theme="minecraft"] .stage-text {
+        margin: 14px 0 24px;
+    }
+}
+
+/* lettering a step towards the text colour, to read on the tinted chip */
+[data-theme="minecraft"] :is(.tag-bogdan, .tag-cinema) {
+    color: color-mix(in srgb, var(--tag) 60%, var(--ink));
 }

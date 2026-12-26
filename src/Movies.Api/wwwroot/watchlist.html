@@ -19,6 +19,8 @@
             href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;0,700;1,400&family=Big+Shoulders+Display:wght@600;800;900&display=swap"
         />
         <link rel="stylesheet" href="css/site.css" />
+        <link rel="stylesheet" href="css/stage.css" />
+        <link rel="stylesheet" href="css/views.css" />
         <script>
             // Load the saved theme before first paint (js/theme.js owns the picker).
             (function () {
@@ -31,6 +33,14 @@
                     document.documentElement.dataset.theme = t;
                     document.write('<link rel="stylesheet" id="themeCss" href="css/themes/' + t + '.css?v={{stamp}}">');
                 }
+            })();
+            // The view on screen (js/app.js), so the banner is the right size from the first paint.
+            (function () {
+                var v = new URLSearchParams(location.search).get("view");
+                try {
+                    v = v || localStorage.getItem("display:watchlist");
+                } catch (e) {}
+                document.documentElement.dataset.banner = v === "grid" || v === "table" ? "full" : "slim";
             })();
         </script>
     </head>
@@ -63,15 +73,6 @@
         </header>
 
         <main class="page">
-            <section class="coming-soon hidden" id="comingSoon" aria-labelledby="comingSoonHead">
-                <div class="coming-head">
-                    <h2 id="comingSoonHead">Coming soon</h2>
-                    <p class="muted" id="comingSoonIntro">Films on the way from franchises you've started and the directors you watch most.</p>
-                    <button type="button" class="btn btn-small" id="comingSoonToggle" aria-expanded="true" aria-controls="comingSoonBody">Hide</button>
-                </div>
-                <div id="comingSoonBody"></div>
-            </section>
-
             <div class="toolbar" id="controls">
                 <div class="toolbar-row">
                     <label class="search">
@@ -177,6 +178,15 @@
             </div>
 
             <div class="grid" id="cardsGrid"></div>
+
+            <section class="coming-soon hidden" id="comingSoon" aria-labelledby="comingSoonHead">
+                <div class="coming-head">
+                    <h2 id="comingSoonHead">Coming soon</h2>
+                    <p class="muted" id="comingSoonIntro">Films on the way from franchises you've started and the directors you watch most.</p>
+                    <button type="button" class="btn btn-small" id="comingSoonToggle" aria-expanded="true" aria-controls="comingSoonBody">Hide</button>
+                </div>
+                <div id="comingSoonBody"></div>
+            </section>
         </main>
 
         <div class="toast toast-error hidden" id="error" role="alert"></div>
@@ -203,6 +213,8 @@
         <script src="js/shelf.js"></script>
         <script src="js/lists.js"></script>
         <script src="js/title-modal.js"></script>
+        <script src="js/stage.js"></script>
+        <script src="js/views.js"></script>
         <script src="js/app.js"></script>
         <script src="js/select.js"></script>
         <script src="js/auth.js"></script>

@@ -25,6 +25,7 @@
     --tag-film: #00e5ff;
     --tag-series: #b18cff;
     --tag-bogdan: #ff3cac;
+    --tag-cinema: #ffe45e;
     --tag-physical: #ffb347;
     --tag-rewatch: #4dffb5;
     --poster-bg: #0e0320;
@@ -250,4 +251,38 @@
     [data-theme="synthwave"] .sw-grid {
         animation: none;
     }
+}
+
+/* ---------- the stage ---------- */
+
+[data-banner="slim"][data-theme="synthwave"] .hero-tagline {
+    font-size: 24px;
+    transform: none;
+}
+
+[data-banner="slim"][data-theme="synthwave"] .sw-sun {
+    width: 200px;
+}
+
+[data-banner="slim"][data-theme="synthwave"] .hero-stats {
+    gap: 8px;
+}
+
+[data-banner="slim"][data-theme="synthwave"] .stat {
+    min-width: 84px;
+    padding: 5px 10px;
+}
+
+[data-banner="slim"][data-theme="synthwave"] .stat dt {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+}
+
+[data-theme="synthwave"] .stage-title {
+    font-style: italic;
+    text-shadow: 0 0 6px #ff3cac, 0 0 26px #ff3cac;
+}
+
+[data-theme="synthwave"] .strip-item[aria-selected="true"] .strip-cover {
+    box-shadow: 0 0 0 3px #00e5ff, 0 0 22px 4px rgba(0, 229, 255, 0.7);
 }

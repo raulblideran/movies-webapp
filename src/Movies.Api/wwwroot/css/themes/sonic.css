@@ -1,18 +1,19 @@
-/* Sonic (the films): speed blue, gold rings, red sneakers, and the Green Hill checkerboard.
+/* Sonic (the films, by way of the games): a level in daylight. Cobalt sky, gold rings, red sneakers. On the stage
+   the film's title arrives on the act's title card and the covers stand along Green Hill, a ring between each.
    The stats read like the game's HUD and the ratings sit inside rings. */
 
-@import url("https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:ital,wght@0,400;0,600;0,800;1,900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Changa+One:ital@0;1&family=Rubik:ital,wght@0,400;0,600;0,800;1,900&display=swap");
 
 :root[data-theme="sonic"] {
-    --bg: #0b1b45;
-    --bg-2: #15327a;
+    --bg: #0f3da8;
+    --bg-2: #2478e6;
     --surface: #11265c;
     --surface-2: #0a1838;
     --raised: #1a3478;
     --ink: #ffffff;
-    --ink-2: #cad8ff;
-    --ink-3: #93a7d9;
-    --line: rgba(255, 255, 255, 0.14);
+    --ink-2: #dce6ff;
+    --ink-3: #b4c6f5;
+    --line: rgba(255, 255, 255, 0.2);
     --line-strong: rgba(255, 210, 31, 0.5);
     --accent: #ffd21f;
     --accent-ink: #0b1b45;
@@ -25,6 +26,7 @@
     --tag-film: #7fc4ff;
     --tag-series: #6be3d0;
     --tag-bogdan: #ff9ad0;
+    --tag-cinema: #ff7a6b;
     --tag-physical: #ffb347;
     --tag-rewatch: #6be36b;
     --poster-bg: #0a1838;
@@ -38,9 +40,9 @@
     --chart-5: #028fe3;
     --chart-6: #208525;
     --chart-7: #c35ead;
-    --hero-shade: linear-gradient(180deg, rgba(11, 27, 69, 0.2) 0%, rgba(11, 27, 69, 0.5) 60%, rgba(11, 27, 69, 0.96) 100%);
+    --hero-shade: linear-gradient(180deg, rgba(15, 61, 168, 0.25) 0%, rgba(15, 61, 168, 0.4) 60%, rgba(15, 61, 168, 0.95) 100%);
 
-    --font-display: "Bungee", Impact, sans-serif;
+    --font-display: "Changa One", Impact, sans-serif;
     --font-body: "Rubik", system-ui, sans-serif;
     --display-weight: 400;
     --display-case: uppercase;
@@ -77,44 +79,43 @@
     padding-bottom: 76px;
 }
 
-/* Green Hill: a strip of grass over the brown checkerboard */
+/* Green Hill: turf hanging over the brown checkerboard, along the foot of the banner and under the covers */
+[data-theme="sonic"] .sn-checker,
+[data-theme="sonic"] .strip-track {
+    --turf: 44px;
+    background:
+        linear-gradient(#a6ec5b 0 3px, #4fb52c 3px 11px) 0 calc(100% - var(--turf) + 11px) / 100% 11px repeat-x,
+        radial-gradient(circle 9px at 50% 0, #4fb52c 0 7.5px, #2b7a17 8px 9px, transparent 9.5px) 0 100% / 18px calc(var(--turf) - 11px) repeat-x,
+        repeating-conic-gradient(#c9722a 0 25%, #86440f 0 50%) 0 100% / 36px 36px repeat-x,
+        linear-gradient(#86440f, #86440f) 0 100% / 100% calc(var(--turf) - 5px) no-repeat;
+}
+
 [data-theme="sonic"] .sn-checker {
     position: absolute;
     left: 0;
     right: 0;
     bottom: 0;
-    height: 46px;
-    background:
-        linear-gradient(#52b331 0 9px, #2f7d1c 9px 12px, transparent 12px),
-        repeating-conic-gradient(#c06a24 0 25%, #7a3c12 0 50%) 0 12px / 34px 34px;
-    box-shadow: 0 -2px 0 #8be35c;
+    height: 44px;
 }
 
-/* Rings, spinning like they do in the games */
+/* Rings to run through, just above the turf */
 [data-theme="sonic"] .sn-rings {
     position: absolute;
     right: 6%;
-    top: 16%;
+    bottom: 70px;
     display: flex;
-    gap: 14px;
-    transform: rotate(-8deg);
+    gap: 26px;
 }
 
-[data-theme="sonic"] .sn-rings i {
-    width: 30px;
-    height: 30px;
+[data-theme="sonic"] .sn-rings i,
+[data-theme="sonic"] .strip-item::after {
+    width: 26px;
+    height: 26px;
     border-radius: 50%;
-    border: 6px solid #ffd21f;
+    border: 5px solid #ffd21f;
     border-left-color: #fff3a0;
     border-bottom-color: #c99600;
-    box-shadow: 0 0 10px rgba(255, 210, 31, 0.7);
-    animation: sn-spin 0.9s linear calc(var(--i) * -0.12s) infinite;
-}
-
-@keyframes sn-spin {
-    50% {
-        transform: scaleX(0.15);
-    }
+    box-shadow: inset 0 0 0 1px rgba(90, 60, 0, 0.5), 0 0 0 1px rgba(90, 60, 0, 0.5);
 }
 
 [data-theme="sonic"] .marquee,
@@ -177,14 +178,8 @@
 }
 
 @media (max-width: 640px) {
-    [data-theme="sonic"] .sn-rings {
-        top: 8%;
-        gap: 8px;
-    }
-    [data-theme="sonic"] .sn-rings i {
-        width: 20px;
-        height: 20px;
-        border-width: 4px;
+    [data-theme="sonic"] .sn-rings i:nth-child(n + 5) {
+        display: none;
     }
 }
 
@@ -267,8 +262,137 @@
     color: #ffd21f;
 }
 
-@media (prefers-reduced-motion: reduce) {
-    [data-theme="sonic"] .sn-rings i {
-        animation: none;
+/* ---------- the stage: a level ---------- */
+
+[data-banner="slim"][data-theme="sonic"] .hero {
+    padding-bottom: 18px;
+}
+
+/* here the ground is under the covers instead */
+[data-banner="slim"][data-theme="sonic"] .sn-checker,
+[data-banner="slim"][data-theme="sonic"] .sn-rings {
+    display: none;
+}
+
+[data-banner="slim"][data-theme="sonic"] .hero-title {
+    text-shadow: 3px 3px 0 #1e5bd8, 5px 5px 0 #0b1b45;
+}
+
+/* The act's title card: a red band running in from the left edge, tailed with yellow and blue */
+[data-theme="sonic"] .stage-title {
+    position: relative;
+    max-width: 100%;
+    margin-left: 4px;
+    padding: 0.16em 1.5em 0.2em 0;
+    font-style: italic;
+    line-height: 0.98;
+    color: #fff;
+    text-shadow: 3px 3px 0 rgba(90, 5, 12, 0.75);
+    animation: sn-card 0.4s cubic-bezier(0.15, 0.85, 0.25, 1) both;
+}
+
+[data-theme="sonic"] .stage-title::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 0 -100vw;
+    z-index: -1;
+    background: linear-gradient(90deg, #dc1f2b calc(100% - 46px), #ffd21f calc(100% - 46px) calc(100% - 20px), #0b1b45 calc(100% - 20px));
+    transform: skewX(-14deg);
+}
+
+@keyframes sn-card {
+    from {
+        transform: translateX(-70vw);
     }
+}
+
+[data-theme="sonic"] .strip-track {
+    gap: 44px;
+    padding-bottom: 39px;
+}
+
+[data-theme="sonic"] .strip-item[aria-selected="true"] {
+    margin: 0 8px;
+}
+
+[data-theme="sonic"] .strip-item::after {
+    content: "";
+    position: absolute;
+    left: calc(100% + 9px);
+    bottom: 26px;
+}
+
+[data-theme="sonic"] .strip-item[aria-selected="true"]::after {
+    left: calc(100% + 17px);
+}
+
+[data-theme="sonic"] .strip-item:last-child::after {
+    content: none;
+}
+
+/* landing on a film collects the ring before it */
+[data-theme="sonic"] .strip-item:has(+ [aria-selected="true"])::after {
+    animation: sn-collect 0.55s ease-out both;
+}
+
+@keyframes sn-collect {
+    25% {
+        transform: translateY(-14px) scaleX(0.15);
+    }
+    50% {
+        transform: translateY(-26px) scaleX(1);
+        opacity: 1;
+    }
+    75% {
+        transform: translateY(-34px) scaleX(0.15);
+    }
+    100% {
+        transform: translateY(-40px) scaleX(1);
+        opacity: 0;
+    }
+}
+
+[data-theme="sonic"] .strip-item[aria-selected="true"] .strip-cover {
+    box-shadow: 0 0 0 4px #ffd21f, 0 0 0 6px #7a5600;
+}
+
+@media (max-width: 640px) {
+    [data-theme="sonic"] .strip-track {
+        gap: 40px;
+    }
+    [data-theme="sonic"] .strip-item::after {
+        left: calc(100% + 7px);
+    }
+}
+
+/* the bright sky needs a darker ground under the small coloured labels */
+[data-theme="sonic"] .tag {
+    background: color-mix(in srgb, var(--tag) 14%, #0a1838);
+}
+
+[data-theme="sonic"] .stage-text {
+    padding: 18px 0 8px;
+}
+
+[data-theme="sonic"] .stage-verdict {
+    margin-top: 12px;
+}
+
+[data-theme="sonic"] .stage-verdict .rating-large {
+    min-width: 62px;
+    height: 62px;
+    border-width: 7px;
+    font-size: 22px;
+}
+
+[data-theme="sonic"] .stage-overview {
+    margin-top: 12px;
+}
+
+[data-theme="sonic"] .stage-actions {
+    margin-top: 16px;
+}
+
+[data-theme="sonic"] .strip-track {
+    padding-top: 30px;
 }

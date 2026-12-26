@@ -28,6 +28,7 @@
     --tag-film: #83a598;
     --tag-series: #8ec07c;
     --tag-bogdan: #d3869b;
+    --tag-cinema: #fb4934;
     --tag-physical: #fe8019;
     --tag-rewatch: #b8bb26;
     --poster-bg: #1d2021;
@@ -522,4 +523,40 @@
     [data-theme="gruvbox"] .hero-title::after {
         animation: none;
     }
+}
+
+/* ---------- the stage: the same window, shut down to its two lines and the statusline ---------- */
+
+[data-banner="slim"][data-theme="gruvbox"] .hero {
+    min-height: 0;
+    padding: 0;
+}
+
+[data-banner="slim"][data-theme="gruvbox"] .gb-tree,
+[data-banner="slim"][data-theme="gruvbox"] .marquee::before {
+    display: none;
+}
+
+[data-banner="slim"][data-theme="gruvbox"] .marquee {
+    --gb-title: clamp(26px, 2.9vw, 40px);
+    padding-top: 8px;
+}
+
+[data-banner="slim"][data-theme="gruvbox"] .hero-tagline {
+    padding-bottom: 2px;
+    font-size: 15px;
+}
+
+[data-theme="gruvbox"] .stage-title {
+    letter-spacing: -0.02em;
+    color: #fabd2f;
+}
+
+[data-theme="gruvbox"] .strip-item[aria-selected="true"] .strip-cover {
+    box-shadow: 0 0 0 3px #fe8019;
+}
+
+/* lettering a step towards the text colour, to read on the tinted chip */
+[data-theme="gruvbox"] :is(.tag-bogdan, .tag-cinema) {
+    color: color-mix(in srgb, var(--tag) 60%, var(--ink));
 }

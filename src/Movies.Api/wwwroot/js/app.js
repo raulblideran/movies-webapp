@@ -26,11 +26,11 @@ let activeFilters = {
 const DEFAULT_SORT = document.querySelector('#sortDropdown [aria-checked="true"]')?.dataset.sort ?? "name";
 let currentSort = DEFAULT_SORT;
 
-// ---------- the view in the URL: search, sort, filters and grid/table, so Back, a refresh or a shared
+// ---------- the view in the URL: search, sort, filters and which view (js/views.js), so Back, a refresh or a shared
 // link land on the same view, e.g. /watchlist?type=film&runtime=under-90 ----------
 
 const URL_FILTERS = { type: "type", genre: "genre", rating: "rating", format: "physicalFormat", special: "special", runtime: "runtime", decade: "decade", tag: "tag", lang: "language", watches: "watchCount", out: "released" };
-const VIEW_KEY = `view:${LIST === "watchlist" ? "watchlist" : "titles"}`;
+const VIEW_KEY = `display:${LIST === "watchlist" ? "watchlist" : "titles"}`; // each page's <head> script reads it too
 
 (function readUrl() {
     const p = new URLSearchParams(location.search);
@@ -42,12 +42,12 @@ const VIEW_KEY = `view:${LIST === "watchlist" ? "watchlist" : "titles"}`;
         document.querySelectorAll("#sortDropdown [data-sort]").forEach((o) => o.setAttribute("aria-checked", String(o === sortOption)));
     }
     if (p.get("q")) document.getElementById("searchBox").value = p.get("q");
-    // the grid/table switch remembers its choice in this browser; a link's choice wins
-    if (["grid", "table"].includes(p.get("view")))
+    // the view switch remembers its choice in this browser; a link's choice wins
+    if (p.get("view") in Views.LIST)
         try {
             localStorage.setItem(VIEW_KEY, p.get("view"));
         } catch {
-            // storage unavailable: the grid it is
+            // storage unavailable: the stage it is
         }
     if (!["all", "released", "unreleased"].includes(activeFilters.released)) activeFilters.released = "all";
     if (!/^(all|\d+|over[12])$/.test(activeFilters.watchCount)) activeFilters.watchCount = "all"; // a count, "over1"/"over2" (more than once/twice), or nothing
@@ -63,7 +63,7 @@ function writeUrl({ now = false } = {}) {
     set("q", document.getElementById("searchBox").value.trim(), "");
     set("sort", currentSort, DEFAULT_SORT);
     for (const [param, key] of Object.entries(URL_FILTERS)) set(param, activeFilters[key], "all");
-    set("view", view.get(), "grid"); // only called once the page is loaded, so view exists
+    set("view", view.get(), "stage"); // only called once the page is loaded, so view exists
     history.replaceState(history.state, "", location.pathname + (p.size ? `?${p}` : "") + location.hash);
 }
 
@@ -209,7 +209,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     history.replaceState(null, "", location.pathname + (params.size ? `?${params}` : "") + location.hash);
     const row = allData.find((r) => r.id === id);
     if (row) {
-        document.getElementById("cardsGrid").children[shownRows.indexOf(row)]?.scrollIntoView({ block: "center" });
+        showInView(row);
         openModal(row);
     } else {
         // on the other list (an old link, or one from a release): go there instead
@@ -482,6 +482,8 @@ function selectSort(element) {
         .querySelectorAll("#sortDropdown [data-sort]")
         .forEach((opt) => opt.setAttribute("aria-checked", String(opt === element)));
     setSortMenu(false);
+    Stage.reset(); // a new order starts from its first title
+    Views.reset();
     sortCards();
     writeUrl({ now: true });
 }
@@ -598,7 +600,17 @@ const titleColumns = [
     { key: "cinema", label: "Cinema", value: (r) => (r.watchedInCinema ? "Yes" : "") },
     { key: "rewatch", label: "Rewatch", value: (r) => r.rewatchPotential, num: true },
 ];
-const view = Shelf.viewToggle(document.getElementById("viewToggle"), IS_WATCHLIST ? "watchlist" : "titles", () => filterCards());
+const view = Shelf.viewToggle(document.getElementById("viewToggle"), () => filterCards(), {
+    key: VIEW_KEY,
+    views: Views.options("stage"),
+});
+
+// Bring a title into view behind its popup: onto the stage, or scrolled to in the other views.
+function showInView(row) {
+    if (view.get() === "stage") Stage.select(row.id);
+    else if (Views.has(view.get())) Views.select(row.id);
+    else if (view.get() === "grid") document.getElementById("cardsGrid").children[shownRows.indexOf(row)]?.scrollIntoView({ block: "center" });
+}
 
 // The watchlist's release line: "UK release 23 Dec 2026 · in 6 weeks". Without a UK date, TMDB's own date
 // (usually the US one), flagged as such; with no date at all, "Release date not announced".
@@ -611,10 +623,26 @@ function releaseLine(row) {
         future ? ` · ${Lists.untilText(r.date)}${r.uk ? "" : ` <span class="faint">· no UK date yet</span>`}` : ""}</p>`;
 }
 
+// On the stage, under a watchlist title: its release and how long it has been waiting
+function waitingHtml(row) {
+    const wait = row.watchlistAddedOn ? TitleModal.waitText(row.watchlistAddedOn) : "";
+    return `${releaseLine(row)}${wait ? `<p class="stage-by">${wait === "today" ? "Added to your watchlist today" : `On your watchlist for ${wait}`}</p>` : ""}`;
+}
+
 function displayCards(data) {
     const grid = document.getElementById("cardsGrid");
-    grid.innerHTML = "";
     shownRows = data;
+    const v = view.get();
+    document.documentElement.dataset.banner = Views.isSlim(v) ? "slim" : "full"; // css/stage.css
+    const own = data.length > 0 && v !== "grid" && v !== "table"; // drawn by stage.js or views.js
+    grid.classList.toggle("is-view", own);
+    if (own) {
+        grid.classList.remove("is-table");
+        if (v !== "stage") Views.render(v, grid, data, { sort: currentSort, onOpen: (row) => openModal(row) });
+        else Stage.render(grid, data, { sort: currentSort, onOpen: (row) => openModal(row), extraHtml: IS_WATCHLIST ? waitingHtml : null });
+        return;
+    }
+    grid.innerHTML = "";
     grid.classList.toggle("is-table", view.get() === "table" && data.length > 0);
 
     if (view.get() === "table" && data.length > 0) {
@@ -654,7 +682,7 @@ function displayCards(data) {
             : `<div class="no-poster">${escapeHtml(row.name)}</div>`;
 
         card.innerHTML = `
-            <div class="card-poster">${poster}${ratingHtml(row)}</div>
+            <div class="card-art"><div class="card-poster">${poster}</div>${ratingHtml(row)}</div>
             <div class="card-body">
                 <h3 class="card-title">${escapeHtml(row.name)}${row.releaseYear ? ` <span class="card-year">${row.releaseYear}</span>` : ""}</h3>
                 ${IS_WATCHLIST ? releaseLine(row) : ""}
@@ -680,9 +708,7 @@ function closeModal() {
 TitleModal.configure({
     rows: () => shownRows,
     // keep the grid behind in step, so closing lands on the title you ended up on
-    onStep: (i) => {
-        if (view.get() !== "table") document.getElementById("cardsGrid").children[i]?.scrollIntoView({ block: "center" });
-    },
+    onStep: (i) => showInView(shownRows[i]),
     showRelease: (id) => showRelease(id),
     onOpened: (row) => window.Admin?.onModalOpened(row),
     lookup: (type, id) => everyTitle().find((r) => r.tmdbId === id && r.tmdbMediaType === type),

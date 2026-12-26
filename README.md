@@ -4,7 +4,7 @@ Personal film & series collection for **movies.raulblideran.uk**.
 
 - **API:** ASP.NET Core 10 Minimal APIs, EF Core and SQLite.
 - **Auth:** ASP.NET Core Identity with users, roles and TOTP two-factor.
-- **Front-end:** plain HTML/JS in `src/Movies.Api/wwwroot`. Styles are in `css/site.css` (the default "Picture house" theme). Each film theme is one file in `css/themes/`, plus its hero artwork in `js/theme.js`. Visitors pick a theme from the top bar, and `?theme=<id>` links straight to one. Hero photos: film stills are loaded from TMDB's image server (credited in the footer); the default theme's cinema photos in `wwwroot/img/` are by Eden, Janine and Jim on Wikimedia Commons, CC BY 2.0.
+- **Front-end:** plain HTML/JS in `src/Movies.Api/wwwroot`. Styles are in `css/site.css` (the default "Picture house" theme). Each film theme is one file in `css/themes/`, plus its hero artwork in `js/theme.js`. The Watchlog and Watchlist open on the **stage** (`js/stage.js`, `css/stage.css`): one title at a time over its TMDB artwork, with a strip of covers underneath; the View menu in the toolbar has the rest: covers, spines, cover flow, a wall and scenes (`js/views.js`, `css/views.css`), and a table for admins. Releases has the same views and opens on its covers. A theme dresses the stage in its own file, through `.stage-text`, `.strip-track` and `.strip-item`. Visitors pick a theme from the top bar, and `?theme=<id>` links straight to one. Hero photos: film stills are loaded from TMDB's image server (credited in the footer); the default theme's cinema photos in `wwwroot/img/` are by Eden, Janine and Jim on Wikimedia Commons, CC BY 2.0.
 
 The only thing your machine needs is **podman**. The .NET SDK lives in the dev container.
 

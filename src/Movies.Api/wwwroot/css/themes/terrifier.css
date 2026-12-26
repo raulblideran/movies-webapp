@@ -23,10 +23,11 @@
     --warn: #e8c46a;
     --danger: #ff3b45;
     --tag-film: #f2efe8;
-    --tag-series: #f2efe8;
+    --tag-series: #9db4c4;
     --tag-bogdan: #ff3b45;
-    --tag-physical: #b8b4ab;
-    --tag-rewatch: #f2efe8;
+    --tag-cinema: #e0b040;
+    --tag-physical: #c79a6b;
+    --tag-rewatch: #a9b877;
     --poster-bg: #141414;
     --overlay: rgba(0, 0, 0, 0.86);
     --focus: #ff3b45;
@@ -244,7 +245,7 @@
 [data-theme="terrifier"] .rating {
     -webkit-mask: none;
     mask: none;
-    top: 0;
+    bottom: -8px;
     right: 0;
     background: #f2efe8;
     color: #000;
@@ -308,4 +309,32 @@
 
 [data-theme="terrifier"] .footer strong {
     color: #ff3b45;
+}
+
+/* ---------- the stage ---------- */
+
+/* room for the blood to run down from the top bar */
+[data-banner="slim"][data-theme="terrifier"] .hero {
+    padding: 48px 24px 20px;
+}
+
+[data-banner="slim"][data-theme="terrifier"] .hero-title {
+    font-size: clamp(22px, 2.5vw, 36px);
+}
+
+[data-banner="slim"][data-theme="terrifier"] .hero-tagline {
+    font-size: 14px;
+}
+
+[data-banner="slim"][data-theme="terrifier"] .hero-stats {
+    gap: 0;
+    border-top: 3px solid #f2efe8;
+}
+
+[data-banner="slim"][data-theme="terrifier"] .stat {
+    padding: 5px 14px;
+}
+
+[data-theme="terrifier"] .strip-item[aria-selected="true"] .strip-cover {
+    box-shadow: 0 0 0 3px #f2efe8, 7px 7px 0 2px #d4101c;
 }

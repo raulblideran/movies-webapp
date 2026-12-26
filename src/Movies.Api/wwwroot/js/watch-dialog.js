@@ -152,7 +152,7 @@
     }
 
     // One dot per watch: filled for a dated one, hollow when the date isn't known; in Bogdan's colour with
-    // him, ringed for the cinema. After ten, a count of the rest.
+    // him, the cinema's for the cinema, half and half for both. After ten, a count of the rest.
     function pipsHtml(row, { max = 10 } = {}) {
         const ws = row.watches ?? [];
         if (!ws.length) return "";

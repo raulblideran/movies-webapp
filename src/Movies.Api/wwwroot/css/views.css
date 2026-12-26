@@ -1,0 +1,602 @@
+/* The other views (js/views.js): spines, cover flow, the wall and scenes. Drawn from the theme's tokens, like the
+   stage; --cover is a cover's shape (a poster, or a disc's case on Releases). */
+
+.view {
+    --cover: 2 / 3;
+    position: relative;
+    padding-top: 20px;
+}
+
+.of-releases,
+#releasesGrid .stage {
+    --cover: 4 / 5;
+}
+
+.view-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+
+.view-menu {
+    min-width: 180px;
+}
+
+.menu.view-menu [role="menuitemradio"] {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.view img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.view button {
+    cursor: pointer;
+}
+
+/* on the stage: what a release cost, and what came back */
+.stage-paid {
+    margin-top: 8px;
+    color: var(--ink);
+}
+
+.stage-paid:empty {
+    display: none;
+}
+
+/* ---------- spines: every row of the case stands on its own plank ---------- */
+
+.view-spines {
+    --spine: 236px;
+    --air: 26px; /* above the spines: room to pull one up */
+    --plank: 16px;
+}
+
+.spine-case {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    column-gap: 2px;
+    padding: 0 10px;
+    border-radius: var(--radius-sm);
+    background:
+        repeating-linear-gradient(
+            180deg,
+            transparent 0 calc(var(--air) + var(--spine)),
+            color-mix(in srgb, var(--accent) 45%, var(--surface)) calc(var(--air) + var(--spine)) calc(var(--air) + var(--spine) + 2px),
+            color-mix(in srgb, var(--accent) 14%, var(--surface)) calc(var(--air) + var(--spine) + 2px) calc(var(--air) + var(--spine) + var(--plank))
+        ),
+        color-mix(in srgb, var(--surface-2) 75%, transparent);
+}
+
+.spine-lead {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+}
+
+.spine,
+.spine-tab {
+    height: var(--spine);
+    margin: var(--air) 0 var(--plank);
+}
+
+/* the divider card between years, letters or scores */
+.spine-tab {
+    min-width: 24px;
+    margin-inline: 6px 0;
+    border-left: 3px solid var(--accent);
+    font: 700 17px/1 var(--font-body);
+}
+
+.spine-lead:first-child .spine-tab {
+    margin-left: 0;
+}
+
+.spine-tab span {
+    writing-mode: vertical-rl;
+    padding: 4px 3px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+}
+
+.spine {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: none;
+    width: var(--w);
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    overflow: hidden;
+    background: #26222a;
+    color: #fff;
+    transition: transform 0.18s ease;
+}
+
+.spine:hover,
+.spine:focus-visible {
+    transform: translateY(-16px);
+}
+
+.spine:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 1px;
+}
+
+/* a slice of the cover, darkened for the name, with the light catching its rounded edges */
+.spine-art,
+.spine::after {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.spine::after {
+    content: "";
+    background:
+        linear-gradient(90deg, rgba(255, 255, 255, 0.3) 0, transparent 5px calc(100% - 5px), rgba(0, 0, 0, 0.55) 100%),
+        rgba(0, 0, 0, 0.42);
+}
+
+.spine-art img {
+    width: 100%;
+    height: 100%;
+}
+
+.spine-art .strip-name,
+.spine-art .no-poster {
+    display: none;
+}
+
+.spine-name,
+.spine-foot,
+.spine-cap {
+    position: relative;
+    z-index: 1;
+}
+
+.spine-name {
+    flex: 1;
+    min-height: 0;
+    margin: 10px 0 6px;
+    overflow: hidden;
+    writing-mode: vertical-rl;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 700 15px/var(--w) var(--font-body);
+    text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 8px #000;
+}
+
+.spine-foot {
+    padding-bottom: 8px;
+    font: 700 13px/1 var(--font-body);
+    text-shadow: 0 0 3px #000, 0 0 3px #000;
+    font-variant-numeric: tabular-nums;
+}
+
+/* the cases' own colours, the same in every theme */
+.spine-cap {
+    align-self: stretch;
+    padding: 6px 0;
+    background: #0a5cb8;
+    font: 700 11px/1 var(--font-body);
+    text-align: center;
+}
+
+.spine.is-uhd .spine-cap {
+    background: #000;
+}
+
+.spine.is-dvd .spine-cap {
+    background: #ece9e4;
+    color: #1b1b1b;
+}
+
+.spine.is-steelbook {
+    border-radius: 5px;
+}
+
+.spine.is-steelbook::after {
+    background:
+        linear-gradient(90deg, rgba(255, 255, 255, 0.55) 0, transparent 30% 65%, rgba(255, 255, 255, 0.35) 78%, rgba(0, 0, 0, 0.6) 100%),
+        rgba(0, 0, 0, 0.42);
+}
+
+.spine.is-sold {
+    filter: grayscale(1);
+    opacity: 0.6;
+}
+
+.spine-peek {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 190px;
+    padding: 8px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    box-shadow: var(--shadow);
+    color: var(--ink-2);
+    font-size: 13px;
+    pointer-events: none;
+    visibility: hidden;
+}
+
+.spine-peek.is-on {
+    visibility: visible;
+}
+
+.spine-peek strong {
+    margin-top: 6px;
+    font-size: 15px;
+    line-height: 1.2;
+    color: var(--ink);
+}
+
+.spine-peek-cover {
+    aspect-ratio: var(--cover);
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+}
+
+/* ---------- cover flow ---------- */
+
+.view-flow {
+    --size: clamp(190px, min(21vw, 26vh), 320px); /* the front cover's width */
+    margin: 0 calc(50% - 50vw);
+    padding: 34px 0 20px;
+    overflow: hidden;
+}
+
+.flow-room {
+    position: relative;
+    height: calc(var(--size) * 1.5 * 1.32);
+    perspective: 1100px;
+    touch-action: pan-y;
+    user-select: none;
+}
+
+.of-releases .flow-room {
+    height: calc(var(--size) * 1.25 * 1.32);
+}
+
+.flow-item {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: var(--size);
+    margin-left: calc(var(--size) / -2);
+    padding: 0;
+    border: 0;
+    background: none;
+    transform: translateX(calc(var(--side) * var(--size) * 0.55 + var(--d) * var(--size) * 0.27)) translateZ(-160px) rotateY(calc(var(--side) * -58deg));
+    transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.flow-item[hidden] {
+    display: none;
+}
+
+.flow-item[aria-selected="true"] {
+    transform: none;
+}
+
+.flow-cover {
+    position: relative;
+    display: block;
+    aspect-ratio: var(--cover);
+    overflow: hidden;
+    background: var(--poster-bg);
+}
+
+.flow-item > .flow-cover {
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
+}
+
+/* on the turned covers: at the edge that shows, and widened against the turn */
+.flow-item:not([aria-selected="true"]) .cover-open {
+    transform: scaleX(1.7);
+    transform-origin: 100% 0;
+}
+
+.flow-item.is-left .cover-open {
+    right: auto;
+    left: 0;
+    transform-origin: 0 0;
+}
+
+.flow-item:focus-visible {
+    outline: none;
+}
+
+.flow-item:focus-visible > .flow-cover {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+}
+
+/* the polished floor */
+.flow-mirror {
+    position: absolute;
+    top: calc(100% + 3px);
+    left: 0;
+    width: 100%;
+    transform: scaleY(-1);
+    opacity: 0.35;
+    -webkit-mask: linear-gradient(0deg, #000 0, transparent 32%);
+    mask: linear-gradient(0deg, #000 0, transparent 32%);
+    pointer-events: none;
+}
+
+.flow-caption {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 118px;
+    padding: 0 24px;
+    text-align: center;
+    color: var(--ink-2);
+}
+
+.flow-caption h2 {
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    text-transform: var(--display-case);
+    letter-spacing: var(--display-tracking);
+    font-size: clamp(24px, 2.6vw, 38px);
+    line-height: 1.1;
+    text-wrap: balance;
+    color: var(--ink);
+}
+
+.flow-caption p {
+    margin: 4px 0 10px;
+}
+
+.flow-slider {
+    display: block;
+    width: min(620px, calc(100% - 48px));
+    height: 32px;
+    margin: 10px auto 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+/* ---------- the wall ---------- */
+
+.view-wall {
+    margin: 0 calc(50% - 50vw);
+    padding-top: 0;
+}
+
+.wall-note {
+    margin: 0;
+    padding: 10px 24px;
+    font-size: 14px;
+    text-align: center;
+    color: var(--ink-2);
+}
+
+.wall {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    grid-auto-rows: calc(100vw / var(--cols) * 1.5);
+    grid-auto-flow: dense;
+}
+
+.of-releases .wall {
+    grid-auto-rows: calc(100vw / var(--cols) * 1.25);
+}
+
+.wall-item {
+    position: relative;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: var(--poster-bg);
+}
+
+.wall-item.is-2 {
+    grid-area: span 2 / span 2;
+}
+
+.wall-item.is-3 {
+    grid-area: span 3 / span 3;
+}
+
+.wall-name {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 28px 8px 8px;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.85) 45%);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: left;
+    color: #fff;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+.wall-item:hover .wall-name,
+.wall-item:focus-visible .wall-name {
+    opacity: 1;
+}
+
+.wall-item:hover,
+.wall-item:focus-visible {
+    z-index: 1;
+    outline: 3px solid var(--accent);
+    outline-offset: -3px;
+}
+
+.wall-item:hover img,
+.wall-item:focus-visible img {
+    position: relative;
+    z-index: -1; /* under the outline */
+}
+
+.wall-item:focus-visible {
+    outline-color: var(--focus);
+}
+
+/* ---------- scenes ---------- */
+
+.scenes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+    gap: 14px;
+}
+
+.scene {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    aspect-ratio: 16 / 9;
+    min-width: 0;
+    padding: 16px;
+    border: 0;
+    border-radius: var(--radius);
+    overflow: hidden;
+    isolation: isolate;
+    background: var(--poster-bg);
+    text-align: left;
+    color: #fff;
+}
+
+.scene-art {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+}
+
+.scene-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(0deg, rgba(0, 0, 0, 0.88) 0, rgba(0, 0, 0, 0.62) 30%, transparent 62%);
+}
+
+.scene-art img {
+    transition: transform 0.5s ease;
+}
+
+.scene:hover .scene-art img {
+    transform: scale(1.04);
+}
+
+.scene:hover,
+.scene:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 0;
+}
+
+.scene:focus-visible {
+    outline-color: var(--focus);
+}
+
+/* no wide artwork: the cover, blurred */
+.scene-poster {
+    position: absolute;
+    inset: -20px;
+    filter: blur(16px);
+}
+
+.scene-disc {
+    flex: none;
+    width: 74px;
+    aspect-ratio: var(--cover);
+    overflow: hidden;
+    border-radius: 3px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7);
+}
+
+.scene-text {
+    flex: 1;
+    min-width: 0;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+.scene-name {
+    display: -webkit-box;
+    overflow: hidden;
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    text-transform: var(--display-case);
+    letter-spacing: var(--display-tracking);
+    font-size: 27px;
+    line-height: 1.12;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.scene-line {
+    display: block;
+    margin-top: 3px;
+    font-size: 14px;
+}
+
+.scene .rating {
+    flex: none;
+}
+
+/* ---------- smaller screens ---------- */
+
+@media (max-height: 820px) and (min-width: 641px) {
+    .view-flow {
+        --size: clamp(180px, 27vh, 230px);
+        padding-top: 20px;
+    }
+}
+
+@media (max-width: 640px) {
+    .view-spines {
+        --spine: 200px;
+        --air: 20px;
+    }
+    .spine-case {
+        margin: 0 -16px;
+        border-radius: 0;
+    }
+    .view-flow {
+        --size: 54vw;
+        padding-top: 24px;
+    }
+    /* the outer edge of the next cover is off the screen */
+    .flow-item:not([aria-selected="true"], .is-left) .cover-open {
+        right: 34%;
+    }
+    .flow-item.is-left .cover-open {
+        left: 34%;
+    }
+    .scenes {
+        gap: 10px;
+    }
+    .wall-name {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .flow-item,
+    .spine,
+    .scene-art img {
+        transition: none;
+    }
+}

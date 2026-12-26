@@ -1,0 +1,632 @@
+/* The stage (js/stage.js): one title at a time, its artwork across the whole window, over a strip of covers.
+   Everything here is drawn from the theme's tokens; a theme's own file dresses it further (.stage-text,
+   .strip-track, .strip-item). html[data-banner] is "slim" for the views that want the
+   room (js/views.js isSlim) and "full" for Covers and Table. */
+
+/* ---------- the banner becomes a masthead, so the stage fits under it. Gruvbox lays out its own ---------- */
+
+html[data-banner="slim"]:where(:not([data-theme="gruvbox"])) .hero {
+    min-height: 0;
+    padding: 18px 24px;
+    justify-items: center;
+}
+
+html[data-banner="slim"]:where(:not([data-theme="gruvbox"])) .marquee {
+    width: 100%;
+    max-width: 1632px;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    animation: none;
+}
+
+html[data-banner="slim"]:where(:not([data-theme="gruvbox"])) .marquee::before,
+html[data-banner="slim"]:where(:not([data-theme="gruvbox"])) .marquee::after {
+    content: none;
+}
+
+html[data-banner="slim"]:where(:not([data-theme="gruvbox"])) .marquee-board {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 32px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    text-align: left;
+}
+
+html[data-banner="slim"]:where(:not([data-theme="gruvbox"])) .hero-tagline {
+    grid-area: 1 / 1;
+    justify-self: start;
+    margin: 0 0 4px;
+    font-size: 15px;
+    letter-spacing: 0.02em;
+}
+
+html[data-banner="slim"]:where(:not([data-theme="gruvbox"])) .hero-title {
+    grid-area: 2 / 1;
+    justify-self: start;
+    font-size: clamp(28px, 3.3vw, 48px);
+    line-height: 1.1;
+}
+
+html[data-banner="slim"]:where(:not([data-theme="gruvbox"])) .hero-stats {
+    grid-area: 1 / 2 / 3 / 3;
+    margin: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-top: 0;
+    gap: 4px 24px;
+    flex-wrap: nowrap;
+}
+
+html[data-banner="slim"]:where(:not([data-theme="gruvbox"])) .stat dd {
+    font-size: 26px;
+}
+
+html[data-banner="slim"]:where(:not([data-theme="gruvbox"])) .stat dt {
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+html[data-banner="slim"] .toolbar {
+    margin-bottom: 0;
+}
+
+/* ---------- the stage ---------- */
+
+.grid.is-view {
+    display: block;
+}
+
+.stage {
+    --strip-cover: 84px; /* a cover's width in the strip */
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    isolation: isolate;
+    min-height: clamp(560px, calc(100svh - 246px), 900px);
+}
+
+/* edge to edge: the page column is centred, so these offsets land on the window's edges */
+.stage-art,
+.stage-shade {
+    position: absolute;
+    inset: 0 calc(50% - 50vw);
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.stage-art {
+    z-index: -2;
+    background: var(--bg);
+}
+
+.stage-art img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 22%;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+}
+
+.stage-art img.is-in {
+    opacity: 1;
+}
+
+.stage-art img.is-poster {
+    inset: -40px;
+    width: calc(100% + 80px);
+    height: calc(100% + 80px);
+    max-width: none;
+    filter: blur(28px);
+}
+
+/* solid behind the text, clear over the picture, and into the page's colour at the strip */
+.stage-shade {
+    background:
+        linear-gradient(0deg, var(--bg) 0, color-mix(in srgb, var(--bg) 88%, transparent) 150px, transparent 330px),
+        linear-gradient(90deg, color-mix(in srgb, var(--bg) 95%, transparent) 0, color-mix(in srgb, var(--bg) 91%, transparent) min(640px, 44%), transparent max(980px, 70%));
+}
+
+.stage-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    width: min(600px, 100%);
+    padding: 28px 0 20px;
+}
+
+.stage-title {
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    text-transform: var(--display-case);
+    letter-spacing: var(--display-tracking);
+    font-size: clamp(38px, 4.6vw, 72px);
+    line-height: 1;
+    text-wrap: balance;
+    color: var(--ink);
+}
+
+.stage-title.is-long {
+    font-size: clamp(32px, 3.5vw, 54px);
+}
+
+.stage-title.is-longest {
+    font-size: clamp(26px, 2.4vw, 38px);
+    line-height: 1.1;
+}
+
+.stage-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 18px;
+    margin-top: 14px;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.stage-by {
+    font-size: 15px;
+    color: var(--ink-2);
+}
+
+.stage .card-when {
+    margin: 10px 0 0;
+    font-size: 15px;
+    color: var(--ink-2);
+}
+
+.stage .card-when.is-upcoming {
+    color: var(--accent);
+}
+
+.stage-verdict {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 18px;
+    font-size: 15px;
+}
+
+.stage-verdict:empty {
+    display: none;
+}
+
+.stage-verdict .rating {
+    flex: none;
+}
+
+.stage-verdict .pips {
+    margin: 5px 0 0;
+}
+
+.stage-overview {
+    display: -webkit-box;
+    margin-top: 18px;
+    overflow: hidden;
+    line-height: 1.55;
+    color: color-mix(in srgb, var(--ink) 75%, var(--ink-2));
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
+.stage-note {
+    margin-top: 10px;
+    font-style: italic;
+    color: var(--ink);
+}
+
+.stage-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+.stage-discs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-left: 6px;
+}
+
+/* ---------- the strip of covers ---------- */
+
+.stage-strip {
+    position: relative;
+    margin: 0 calc(50% - 50vw);
+}
+
+.strip {
+    position: relative;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+}
+
+/* the row the covers stand on: themes paint their ground here, and it scrolls with them */
+.strip-track {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    width: max-content;
+    min-width: 100%;
+    padding: 34px max(24px, calc(50vw - 816px)) 12px;
+}
+
+.strip-item {
+    position: relative;
+    flex: none;
+    width: var(--strip-cover);
+    padding: 0;
+    border: 0;
+    background: none;
+    transition: margin 0.25s ease;
+}
+
+.strip-cover {
+    position: relative;
+    display: block;
+    aspect-ratio: var(--cover, 2 / 3);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background: var(--poster-bg);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+    transform-origin: 50% 100%;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.strip-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* opens the film straight from its cover (js/shelf.js coverOpen); the area to hit is larger than the disc */
+.cover-open {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    color: #fff;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+.cover-open svg {
+    box-sizing: border-box;
+    width: 26px;
+    height: 26px;
+    padding: 6px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.74);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+
+.cover-open:hover svg {
+    background: #fff;
+    color: #000;
+}
+
+:is(.strip-item, .flow-item):hover .cover-open {
+    opacity: 1;
+}
+
+/* no hover to show it on */
+@media (hover: none) {
+    .cover-open {
+        opacity: 1;
+    }
+}
+
+.strip-name {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    padding: 4px;
+    font-size: 12px;
+    line-height: 1.2;
+    color: var(--ink-2);
+}
+
+.strip-item:hover .strip-cover {
+    transform: translateY(-5px);
+}
+
+.strip-item[aria-selected="true"] {
+    z-index: 1;
+    margin: 0 12px;
+}
+
+.strip-item[aria-selected="true"] .strip-cover {
+    transform: scale(1.2);
+    box-shadow: 0 0 0 3px var(--accent), 0 10px 26px rgba(0, 0, 0, 0.5);
+}
+
+.strip-item:focus-visible {
+    outline: none;
+}
+
+.strip-item:focus-visible .strip-cover {
+    outline: 3px solid var(--focus);
+    outline-offset: 4px;
+}
+
+.strip-step {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--surface-2) 90%, transparent);
+    color: var(--ink);
+}
+
+.strip-step svg {
+    width: 20px;
+    height: 20px;
+}
+
+.strip-step[data-prev] {
+    left: 16px;
+}
+
+.strip-step[data-next] {
+    right: 16px;
+}
+
+.strip-step:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.strip-step:disabled {
+    visibility: hidden;
+}
+
+/* ---------- the jump rail ---------- */
+
+.stage-jump {
+    position: relative;
+    display: flex;
+    overflow-x: auto;
+    padding: 6px 0;
+    scrollbar-width: none;
+}
+
+.stage-jump:empty {
+    display: none;
+}
+
+.stage-jump button {
+    flex: 1 0 auto;
+    min-height: 34px;
+    padding: 4px 9px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-2);
+}
+
+.stage-jump button:hover {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.stage-jump button[aria-current] {
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+/* Picture house: the current cover gets the marquee's bulbs */
+:root:not([data-theme]) .strip-item[aria-selected="true"]::before {
+    content: "";
+    position: absolute;
+    inset: -7px -7px -6px;
+    border-radius: 8px;
+    background:
+        radial-gradient(circle, var(--accent) 0 2px, transparent 3.4px) center / 11.5px 11.5px round,
+        #4a130b;
+    transform: scale(1.2);
+    transform-origin: 50% calc(100% - 6px);
+}
+
+:root:not([data-theme]) .strip-item[aria-selected="true"] .strip-cover {
+    box-shadow: 0 0 0 1px #000;
+}
+
+/* the Watchlist's Coming soon, below the films */
+.grid + .coming-soon {
+    margin-top: 32px;
+}
+
+/* ---------- smaller screens ---------- */
+
+/* a laptop's window: the strip matters more than the last line of the synopsis */
+@media (max-height: 820px) and (min-width: 641px) {
+    html[data-banner="slim"]:where(:not([data-theme="gruvbox"])) .hero {
+        padding-block: 10px;
+    }
+    html[data-banner="slim"]:where(:not([data-theme="gruvbox"])) .hero-tagline {
+        display: none;
+    }
+    .stage {
+        --strip-cover: 72px;
+        min-height: 480px;
+    }
+    .stage-text {
+        padding-block: 12px 4px;
+    }
+    .stage-title {
+        font-size: clamp(32px, 3.6vw, 52px);
+    }
+    .stage-facts,
+    .stage-verdict,
+    .stage-overview,
+    .stage-actions {
+        margin-top: 9px;
+    }
+    .stage-overview {
+        -webkit-line-clamp: 2;
+    }
+    .stage-note {
+        margin-top: 6px;
+    }
+}
+
+@media (max-width: 1000px) {
+    html[data-banner="slim"]:where(:not([data-theme="gruvbox"])) .marquee-board {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    html[data-banner="slim"]:where(:not([data-theme="gruvbox"])) .hero-stats {
+        grid-area: 3 / 1;
+        justify-self: start;
+        justify-content: flex-start;
+        margin-top: 10px;
+    }
+}
+
+@media (max-width: 640px) {
+    html[data-banner="slim"]:where(:not([data-theme="gruvbox"])) .hero {
+        padding: 14px 16px;
+    }
+    html[data-banner="slim"]:where(:not([data-theme="gruvbox"])) .hero-stats {
+        max-width: 100%;
+        gap: 4px 14px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    html[data-banner="slim"]:where(:not([data-theme="gruvbox"])) .stat dd {
+        font-size: 18px;
+    }
+    html[data-banner="slim"]:where(:not([data-theme="gruvbox"])) .stat dt {
+        font-size: 12px;
+        letter-spacing: 0;
+    }
+
+    /* the controls on two rows, so the film isn't pushed down */
+    html[data-banner] .toolbar-row {
+        gap: 8px;
+    }
+    html[data-banner] .toolbar-row .btn {
+        padding-inline: 10px;
+        font-size: 13px;
+    }
+    html[data-banner] .toolbar-row > .release-sort,
+    html[data-banner] .toolbar-row > .menu-wrap {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+    /* the watchlist has a fourth button (Pick for me): the sort takes a line of its own */
+    html[data-banner] .toolbar-row:has(> #pickButton) > .menu-wrap:has(#sortButton) {
+        flex-basis: 100%;
+    }
+    .toolbar-row > .release-sort :is(.input, .select, .select-wrap, .dropdown-button) {
+        width: 100%;
+        min-width: 0;
+        padding-right: 26px;
+        overflow: hidden;
+        font-size: 13px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    #sortButton {
+        justify-content: space-between;
+        gap: 4px;
+        overflow: hidden;
+        font-size: 0;
+    }
+    #filterCount:empty {
+        display: none;
+    }
+    #sortButtonText {
+        overflow: hidden;
+        font-size: 13px;
+        text-overflow: ellipsis;
+    }
+    #sortButton .caret {
+        font-size: 11px;
+    }
+    html[data-banner] .toolbar-row > #filterToggle {
+        flex: none;
+    }
+    .btn-prefix {
+        display: none;
+    }
+
+    /* the picture, the covers across its foot, then the words: changing film never means scrolling */
+    .stage {
+        --strip-cover: 72px;
+        min-height: 0;
+    }
+    .stage-art {
+        bottom: auto;
+        height: 330px;
+    }
+    .stage-shade {
+        bottom: auto;
+        height: 331px;
+        background: linear-gradient(0deg, var(--bg) 0, color-mix(in srgb, var(--bg) 60%, transparent) 90px, transparent 190px);
+    }
+    .stage-strip {
+        order: 1;
+        padding-top: 150px;
+    }
+    .stage-jump {
+        order: 2;
+    }
+    .stage-text {
+        order: 3;
+        padding: 14px 0 24px;
+    }
+    .stage-title {
+        font-size: 38px;
+    }
+    .stage-title.is-long {
+        font-size: 30px;
+    }
+    .stage-title.is-longest {
+        font-size: 24px;
+    }
+    .stage-overview {
+        -webkit-line-clamp: 4;
+    }
+    .strip-step {
+        display: none;
+    }
+    .strip-track {
+        gap: 10px;
+        padding-inline: 16px;
+    }
+    .stage-jump button {
+        min-height: 40px;
+    }
+}

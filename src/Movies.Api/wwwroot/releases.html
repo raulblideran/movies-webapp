@@ -19,6 +19,8 @@
             href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;0,700;1,400&family=Big+Shoulders+Display:wght@600;800;900&display=swap"
         />
         <link rel="stylesheet" href="css/site.css" />
+        <link rel="stylesheet" href="css/stage.css" />
+        <link rel="stylesheet" href="css/views.css" />
         <script>
             // Load the saved theme before first paint (js/theme.js owns the picker).
             (function () {
@@ -31,6 +33,14 @@
                     document.documentElement.dataset.theme = t;
                     document.write('<link rel="stylesheet" id="themeCss" href="css/themes/' + t + '.css?v={{stamp}}">');
                 }
+            })();
+            // The view on screen (js/releases.js), so the banner is the right size from the first paint.
+            (function () {
+                var v = new URLSearchParams(location.search).get("view");
+                try {
+                    v = v || localStorage.getItem("view:releases");
+                } catch (e) {}
+                document.documentElement.dataset.banner = /^(stage|spines|flow|wall|scenes)$/.test(v) ? "slim" : "full";
             })();
         </script>
     </head>
@@ -77,6 +87,7 @@
                     <label class="release-sort"><span class="sr-only">Sort</span>
                         <select class="input" id="releaseSort" data-release-sort>
                             <option value="name">Name (A–Z)</option>
+                            <option value="type">Type (4K, Blu-ray, DVD)</option>
                             <option value="price-desc">Price, highest first</option>
                             <option value="price-asc">Price, lowest first</option>
                             <option value="titles">Most titles</option>
@@ -154,6 +165,8 @@
         <script src="js/release-dialogs.js"></script>
         <script src="js/title-modal.js"></script>
         <script src="js/watch-dialog.js"></script>
+        <script src="js/stage.js"></script>
+        <script src="js/views.js"></script>
         <script src="js/datepicker.js"></script>
         <script src="js/editor.js"></script>
         <script src="js/releases.js"></script>

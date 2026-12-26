@@ -83,7 +83,8 @@ public record TmdbDetailsResponse(
     [property: JsonPropertyName("vote_average")] double? VoteAverage = null,
     [property: JsonPropertyName("vote_count")] int? VoteCount = null,
     [property: JsonPropertyName("production_countries")] List<TmdbCountry>? ProductionCountries = null,
-    [property: JsonPropertyName("release_dates")] TmdbReleaseDates? ReleaseDates = null);
+    [property: JsonPropertyName("release_dates")] TmdbReleaseDates? ReleaseDates = null,
+    [property: JsonPropertyName("backdrop_path")] string? BackdropPath = null);
 
 /// <summary>A film's release dates by country (append_to_response=release_dates).</summary>
 public record TmdbReleaseDates([property: JsonPropertyName("results")] List<TmdbCountryReleases>? Results);
@@ -148,7 +149,8 @@ public record TmdbDetails(
     string? OriginalLanguage = null,
     List<string>? Countries = null,
     DateOnly? ReleaseDate = null,
-    DateOnly? UkReleaseDate = null)
+    DateOnly? UkReleaseDate = null,
+    string? BackdropPath = null)
 {
     /// <summary>How many of the cast are kept: the top-billed (a series: the most episodes).</summary>
     public const int CastKept = 10;
@@ -194,7 +196,8 @@ public record TmdbDetails(
                 .Where(c => c.Length == 2).Distinct().ToList(),
             ReleaseDate: DateOnly.TryParseExact(date, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
                 System.Globalization.DateTimeStyles.None, out var released) ? released : null,
-            UkReleaseDate: tv ? null : UkDate(d.ReleaseDates));
+            UkReleaseDate: tv ? null : UkDate(d.ReleaseDates),
+            BackdropPath: string.IsNullOrWhiteSpace(d.BackdropPath) ? null : d.BackdropPath);
     }
 
     /// <summary>

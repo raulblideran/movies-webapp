@@ -28,6 +28,7 @@ public class TmdbMetadataService(MoviesDbContext db, TmdbClient tmdb, ILogger<Tm
         t.VoteCount = null;
         t.OriginalLanguage = null;
         t.Countries = [];
+        t.BackdropPath = null;
         t.TmdbSyncedAt = null;
     }
 
@@ -45,6 +46,7 @@ public class TmdbMetadataService(MoviesDbContext db, TmdbClient tmdb, ILogger<Tm
         t.VoteCount = d.VoteCount;
         t.OriginalLanguage = d.OriginalLanguage;
         t.Countries = d.Countries ?? [];
+        t.BackdropPath = d.BackdropPath;
         t.TmdbSyncedAt = DateTime.UtcNow;
     }
 

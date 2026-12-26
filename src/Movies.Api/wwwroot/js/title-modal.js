@@ -38,7 +38,7 @@
         const rating = row.rating == null ? "" : String(row.rating);
         if (!rating) return "";
         const cls = `rating${row.rating > 10 ? " rating-gold" : ""}${large ? " rating-large" : ""}`;
-        return `<span class="${cls}" title="Rated ${rating} out of 10">${rating}<small>/10</small></span>`;
+        return `<span class="${cls}" style="--rating:${row.rating}" title="Rated ${rating} out of 10">${rating}<small>/10</small></span>`;
     }
 
     async function fetchCex(sku) {
@@ -146,16 +146,19 @@
         ].sort((a, b) => a.at.localeCompare(b.at));
         // "3 more watches, dates unknown" ("1 watch, date unknown" when it's the only one)
         const undatedText = `${undated.length}${dated.length ? " more" : ""} ${undated.length === 1 ? "watch, date" : "watches, dates"} unknown`;
+        // the undated ones share a line, so it carries whatever any of them was
+        const anyOf = { withBogdan: undated.some((w) => w.withBogdan), inCinema: undated.some((w) => w.inCinema) };
+        const kind = (w) => `${w.withBogdan ? " is-bogdan" : ""}${w.inCinema ? " is-cinema" : ""}`;
         const undatedHtml = !undated.length
             ? ""
             : edit
-              ? `<li class="is-undated watch-group">
+              ? `<li class="is-undated watch-group${kind(anyOf)}">
                     <details>
                         <summary>${undatedText}<span class="faint"> · open to add the date${undated.length === 1 ? "" : "s"}</span></summary>
                         <ol class="watch-log watch-log-inner">${undated.map((w) => item(w)).join("")}</ol>
                     </details>
                  </li>`
-              : `<li class="is-undated"><span class="watch-line"><span class="watch-unknown">${undatedText}</span>${undated.some((w) => w.withBogdan) ? `<span class="tag tag-bogdan">With Bogdan</span>` : ""}</span></li>`;
+              : `<li class="is-undated${kind(anyOf)}"><span class="watch-line"><span class="watch-unknown">${undatedText}</span>${marks(anyOf)}</span></li>`;
         return `
         <section class="modal-section watch-section">
             <div class="section-head">
@@ -646,5 +649,6 @@
         runtimeText,
         languageName,
         countryName,
+        openTrailer,
     };
 })();

@@ -19,6 +19,8 @@
             href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;0,700;1,400&family=Big+Shoulders+Display:wght@600;800;900&display=swap"
         />
         <link rel="stylesheet" href="css/site.css" />
+        <link rel="stylesheet" href="css/stage.css" />
+        <link rel="stylesheet" href="css/views.css" />
         <script>
             // Load the saved theme before first paint (js/theme.js owns the picker).
             (function () {
@@ -31,6 +33,14 @@
                     document.documentElement.dataset.theme = t;
                     document.write('<link rel="stylesheet" id="themeCss" href="css/themes/' + t + '.css?v={{stamp}}">');
                 }
+            })();
+            // The view on screen (js/app.js), so the banner is the right size from the first paint.
+            (function () {
+                var v = new URLSearchParams(location.search).get("view");
+                try {
+                    v = v || localStorage.getItem("display:titles");
+                } catch (e) {}
+                document.documentElement.dataset.banner = v === "grid" || v === "table" ? "full" : "slim";
             })();
         </script>
     </head>
@@ -89,14 +99,14 @@
                             aria-expanded="false"
                             onclick="toggleSortDropdown()"
                         >
-                            Sort: <span id="sortButtonText">Name (A–Z)</span>
+                            Sort: <span id="sortButtonText">Latest watch</span>
                             <span class="caret" aria-hidden="true">▼</span>
                         </button>
                         <div id="sortDropdown" class="menu hidden" role="menu">
-                            <button type="button" role="menuitemradio" aria-checked="true" data-sort="name">Name (A–Z)</button>
+                            <button type="button" role="menuitemradio" aria-checked="false" data-sort="name">Name (A–Z)</button>
                             <button type="button" role="menuitemradio" aria-checked="false" data-sort="rating-desc">Rating, highest first</button>
                             <button type="button" role="menuitemradio" aria-checked="false" data-sort="rating-asc">Rating, lowest first</button>
-                            <button type="button" role="menuitemradio" aria-checked="false" data-sort="date-latest">Latest watch</button>
+                            <button type="button" role="menuitemradio" aria-checked="true" data-sort="date-latest">Latest watch</button>
                             <button type="button" role="menuitemradio" aria-checked="false" data-sort="date-first">First watch</button>
                             <button type="button" role="menuitemradio" aria-checked="false" data-sort="year-desc">Release year, newest first</button>
                             <button type="button" role="menuitemradio" aria-checked="false" data-sort="year-asc">Release year, oldest first</button>
@@ -192,6 +202,8 @@
         <script src="js/shelf.js"></script>
         <script src="js/lists.js"></script>
         <script src="js/title-modal.js"></script>
+        <script src="js/stage.js"></script>
+        <script src="js/views.js"></script>
         <script src="js/app.js"></script>
         <script src="js/select.js"></script>
         <script src="js/auth.js"></script>

@@ -1,5 +1,5 @@
 /* Halloween (1978, 2018): the opening credits. Pure black, the orange title type,
-   and the carved jack-o'-lantern the camera slowly pushes in on. */
+   and the carved jack-o'-lantern beside it, lit by its candle (the art is in js/theme.js). */
 
 @import url("https://fonts.googleapis.com/css2?family=Marcellus&family=Libre+Franklin:ital,wght@0,400;0,600;0,800;1,400&display=swap");
 
@@ -24,7 +24,8 @@
     --danger: #ff5a3c;
     --tag-film: #ff9a4d;
     --tag-series: #e8c27a;
-    --tag-bogdan: #e88a8a;
+    --tag-bogdan: #c79bff;
+    --tag-cinema: #6fd0c0;
     --tag-physical: #c9b49c;
     --tag-rewatch: #c8d66a;
     --poster-bg: #0d0805;
@@ -39,7 +40,7 @@
     --chart-6: #b13967;
     --chart-7: #159aab;
     --viz-hi: var(--gold);
-    --hero-shade: rgba(0, 0, 0, 0.4);
+    --hero-shade: linear-gradient(90deg, #000 30%, rgba(0, 0, 0, 0.25) 70%, rgba(0, 0, 0, 0.5) 100%), linear-gradient(0deg, #000, transparent 40%);
 
     --font-display: "Marcellus", Georgia, serif;
     --font-body: "Libre Franklin", system-ui, sans-serif;
@@ -75,14 +76,34 @@
 }
 
 [data-theme="halloween"] .hero-photo {
-    filter: saturate(0.7) contrast(1.1);
+    left: 34%;
+    width: 66%;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 40%);
+    mask-image: linear-gradient(90deg, transparent, #000 40%);
+    filter: saturate(0.85) contrast(1.05);
 }
 
-[data-theme="halloween"] .hero-art::after {
-    content: "";
+/* the jack-o'-lantern, on the left of the credits */
+[data-theme="halloween"] .hw-pumpkin {
     position: absolute;
-    inset: 0;
-    background: radial-gradient(ellipse at 50% 55%, transparent 20%, rgba(0, 0, 0, 0.55) 45%, #000 75%);
+    left: max(-40px, calc(50% - 800px));
+    top: 50%;
+    width: clamp(300px, 32vw, 470px);
+    transform: translateY(-50%);
+    filter: drop-shadow(0 0 60px rgba(255, 96, 0, 0.35));
+}
+
+[data-theme="halloween"] .hw-fire {
+    animation: hw-candle 3.4s ease-in-out infinite;
+}
+
+@keyframes hw-candle {
+    0%, 100% { opacity: 1; }
+    18% { opacity: 0.82; }
+    26% { opacity: 0.96; }
+    47% { opacity: 0.74; }
+    58% { opacity: 1; }
+    79% { opacity: 0.88; }
 }
 
 [data-theme="halloween"] .marquee,
@@ -199,4 +220,72 @@
     color: var(--accent);
 }
 
+@media (min-width: 1001px) {
+    [data-theme="halloween"]:not([data-banner="slim"]) .marquee {
+        margin-left: 22vw;
+    }
+}
 
+@media (max-width: 1000px) {
+    [data-theme="halloween"] .hw-pumpkin {
+        left: 50%;
+        opacity: 0.45;
+        transform: translate(-50%, -50%);
+    }
+}
+
+/* ---------- the stage ---------- */
+
+/* the pumpkin sits between the title and the numbers */
+[data-banner="slim"][data-theme="halloween"] .hw-pumpkin {
+    left: 50.5%;
+    top: 0;
+    width: 134px;
+    opacity: 1;
+    transform: none;
+}
+
+@media (max-width: 1380px) {
+    [data-banner="slim"][data-theme="halloween"] .hw-pumpkin {
+        opacity: 0.4;
+    }
+}
+
+[data-banner="slim"][data-theme="halloween"] .hero-photo {
+    display: none;
+}
+
+[data-theme="halloween"] .stage-title {
+    color: var(--accent);
+    text-shadow: 0 0 34px rgba(255, 90, 0, 0.45);
+}
+
+/* the picture by candlelight: warm from below, dark at the corners */
+[data-theme="halloween"] .stage-art img {
+    filter: saturate(0.8) contrast(1.08);
+}
+
+[data-theme="halloween"] .stage-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background:
+        radial-gradient(70% 90% at 72% 100%, rgba(255, 106, 0, 0.42), transparent 70%),
+        radial-gradient(80% 100% at 68% 45%, transparent 45%, rgba(0, 0, 0, 0.85) 100%);
+}
+
+[data-theme="halloween"] .strip-item[aria-selected="true"] .strip-cover {
+    box-shadow: 0 0 0 2px var(--accent), 0 0 22px 4px rgba(255, 106, 0, 0.6);
+}
+
+@media (max-width: 640px) {
+    [data-banner="slim"][data-theme="halloween"] .hw-pumpkin {
+        left: auto;
+        right: -26px;
+        top: 6px;
+        width: 130px;
+        opacity: 1;
+        transform: none;
+    }
+}
