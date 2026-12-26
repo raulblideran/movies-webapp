@@ -1,7 +1,7 @@
 // Click a row in any data table, or a stat tile, to highlight it; click it again to clear it. Several can be marked
 // at once, to compare them. Loaded on every page; the colours come from the theme (see .is-marked in site.css).
 // Charts highlight their own bars, dots and slices (js/charts.js).
-// The admin table view (.data-table, js/shelf.js) opens a record on click instead, and marks that row itself.
+// The table view (.data-table, js/shelf.js) opens a record on click instead, and marks that row itself.
 
 (function () {
     const ROWS = ".viz-table tbody tr, .table tbody tr, .kpi";

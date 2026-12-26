@@ -6,13 +6,14 @@ Changes to [movies.raulblideran.uk](https://movies.raulblideran.uk) from 27 Octo
 
 - **The filters are a panel at the side**, opened from the Filters button and closed until then. On a PC it's the full height of the window and the page moves over beside it. The old ones opened over the films and could be taller than the window. On a phone it's a sheet from the bottom.
 - **Your rating** is always there at the top, a button for each score. The 11s have their own, and titles with no rating no longer count as "under 7".
-- **With or without Bogdan** is always there under it. The other filters open when you need them.
+- **With or without Bogdan**, and **seen in the cinema or not**, are always there under it. The other filters open when you need them.
 - **Pick several at once**: Horror and Comedy shows both. Different filters still narrow each other.
 - **Every option says how many titles you'd get**, and the button names what's on, with Clear beside it.
 - **"Special" is gone**: Bogdan, cinema, on the shelf and high rewatch are filters of their own, so they can be combined.
 - **Every theme has a proper background**: soft folds of light in its own colours, like GTA VI's.
 - **A Shadow theme**, next to Sonic: black, red and gold.
 - **Covers are sorted by name**: switching to them changes the sort, and leaving them changes it back.
+- **The table is for everyone**, not only admins.
 - **The table fits the window**: it has the slim banner on every screen, and the rows scroll inside it with the headings in view.
 - **The banner over Covers** is as slim as on the Stage on a 1080p screen, and still tall on a bigger one.
 - **Drag the row of covers with the mouse**: hold it and it follows, as on a phone.

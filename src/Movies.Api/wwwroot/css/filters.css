@@ -319,7 +319,7 @@
     padding: 3px 0;
 }
 
-/* ---------- buttons in a row: your rating, Bogdan ---------- */
+/* ---------- buttons in a row: your rating, Bogdan, the cinema ---------- */
 
 .fl-tiles {
     display: grid;
@@ -380,7 +380,6 @@
     box-shadow: inset 0 0 0 1px var(--accent);
 }
 
-/* the dot that marks a watch with Bogdan everywhere else */
 /* your rating: two rows of three */
 .fl-score .fl-tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -406,17 +405,26 @@
     color: color-mix(in oklab, var(--gold) 60%, #fff);
 }
 
-[data-group="bogdan"] .fl-tile::before {
+/* the colours of their tags on the cards */
+[data-group="bogdan"] {
+    --dot-ink: var(--tag-bogdan);
+}
+
+[data-group="cinema"] {
+    --dot-ink: var(--tag-cinema);
+}
+
+:is([data-group="bogdan"], [data-group="cinema"]) .fl-tile::before {
     content: "";
     flex: none;
     width: 10px;
     height: 10px;
-    border: 2px solid var(--tag-bogdan);
+    border: 2px solid var(--dot-ink);
     border-radius: 50%;
 }
 
-[data-group="bogdan"] .fl-tile:first-child::before {
-    background: var(--tag-bogdan);
+:is([data-group="bogdan"], [data-group="cinema"]) .fl-tile:first-child::before {
+    background: var(--dot-ink);
 }
 
 /* ---------- a checklist ---------- */

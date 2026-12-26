@@ -5353,7 +5353,7 @@ a.tag-own:focus-visible {
     }
 }
 
-/* ---------- admin table view (js/shelf.js) ---------- */
+/* ---------- table view (js/shelf.js) ---------- */
 
 .grid.is-table {
     display: block;
@@ -5494,7 +5494,7 @@ a.tag-own:focus-visible {
     outline: none;
 }
 
-/* ---------- click a row to highlight it (js/tables.js; the admin table marks the record it opened) ----------
+/* ---------- click a row to highlight it (js/tables.js; the table view marks the record it opened) ----------
    Built from the theme's own accent, so every theme gets its colour. */
 
 .viz-table tbody tr,

@@ -322,7 +322,7 @@ const FILTER_GROUPS = {
     cinema: special("cinema", "Seen in the cinema", [
         ["seen in cinema", "Seen in the cinema", (r) => r.watchedInCinema, "Yes"],
         ["not in cinema", "Not in the cinema", (r) => !r.watchedInCinema, "No"],
-    ]),
+    ], { pin: true }),
     shelf: special("shelf", "On the shelf", [
         [IS_WATCHLIST ? "on the shelf" : "physical copy", "On the shelf", (r) => r.releases.length > 0, "Yes"],
         ["not on the shelf", "Not on the shelf", (r) => !r.releases.length, "No"],
@@ -365,7 +365,7 @@ const FILTER_GROUPS = {
 const filters = Filters.create({
     groups: (IS_WATCHLIST
         ? ["released", "genre", "runtime", "decade", "type", "shelf", "seen", "language", "tag"]
-        : ["rating", "bogdan", "genre", "runtime", "decade", "cinema", "shelf", "format", "watches", "type", "language", "tag", "rewatch"]
+        : ["rating", "bogdan", "cinema", "genre", "runtime", "decade", "shelf", "format", "watches", "type", "language", "tag", "rewatch"]
     ).map((key) => ({ ...FILTER_GROUPS[key], fold: true })), // links have always worked in any case
     rows: () => allData,
     text: (row) => matchesSearch(row),
@@ -502,7 +502,7 @@ function factsHtml(row, { skip = [] } = {}) {
 // The cards currently on screen, in order: the title modal's previous/next step through these.
 let shownRows = [];
 
-// Admins can switch the grid for a sortable table (js/shelf.js).
+// Visitors can switch the grid for a sortable table (js/shelf.js).
 let tableSort = IS_WATCHLIST ? { key: "added", dir: "desc" } : { key: "name", dir: "asc" };
 const watchlistColumns = [
     { key: "name", label: "Name", value: (r) => r.name },

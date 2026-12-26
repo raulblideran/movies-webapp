@@ -1,5 +1,5 @@
 // Shared by the collection pages: how releases are labelled (and, once traded in or sold, how that reads), and
-// the admin-only table view.
+// the table view.
 // Needs auth.js (for Auth.me and esc).
 
 (function () {
@@ -174,7 +174,7 @@
         table: icon(`<path d="M1 3h18v3H1zm0 4.5h18V9H1zm0 3h18V12H1zm0 3h18V15H1zm0 3h18V18H1z"/>`),
     };
 
-    // The menu of a page's views ([[view, label], …], the first is its default). The table is for admins only.
+    // The menu of a page's views ([[view, label], …], the first is its default).
     // The choice is remembered per page in this browser.
     function viewToggle(slot, onChange, { views, key }) {
         const fallback = views[0][0];
@@ -193,14 +193,13 @@
             }
         });
         function render() {
-            const offered = views.filter(([v]) => v !== "table" || window.Auth?.me?.isAdmin);
             const chosen = read();
-            view = offered.some(([v]) => v === chosen) ? chosen : fallback;
+            view = views.some(([v]) => v === chosen) ? chosen : fallback;
             slot.innerHTML = `
                 <div class="menu-wrap">
                     <button type="button" class="btn" data-view-button aria-haspopup="menu" aria-expanded="false">${VIEW_ICONS[view]}<span class="btn-prefix">View:</span> ${views.find(([v]) => v === view)[1]} <span class="caret" aria-hidden="true">▼</span></button>
                     <div class="menu view-menu hidden" role="menu" aria-label="View">
-                        ${offered.map(([v, name]) => `<button type="button" role="menuitemradio" aria-checked="${v === view}" data-view="${v}">${VIEW_ICONS[v]}${name}</button>`).join("")}
+                        ${views.map(([v, name]) => `<button type="button" role="menuitemradio" aria-checked="${v === view}" data-view="${v}">${VIEW_ICONS[v]}${name}</button>`).join("")}
                     </div>
                 </div>`;
             const button = slot.querySelector("[data-view-button]");
@@ -238,11 +237,6 @@
                     onChange(view);
                 };
         }
-        document.addEventListener("auth-changed", () => {
-            const before = view;
-            render();
-            if (view !== before) onChange(view);
-        });
         render();
         // .is-stuck on the toolbar while the page scrolls under it, for themes that only give it a background then
     const bar = document.querySelector(".toolbar");
