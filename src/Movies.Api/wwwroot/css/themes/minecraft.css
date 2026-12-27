@@ -461,6 +461,20 @@
     box-shadow: 0 0 0 5px #fff, 0 0 0 9px #000;
 }
 
+/* the slots touch, so the row breaks where the year's bar stands */
+[data-theme="minecraft"] .strip-item.starts-group {
+    --mark-room: 26px;
+    --mark-at: 11px;
+}
+
+[data-theme="minecraft"] .strip-item.starts-group[aria-selected="true"] {
+    margin-left: 32px;
+}
+
+[data-theme="minecraft"] .strip-item[aria-selected="true"] .strip-mark {
+    left: -17px;
+}
+
 [data-theme="minecraft"] .strip-item[aria-selected="true"] .strip-cover {
     transform: none;
     box-shadow: none;

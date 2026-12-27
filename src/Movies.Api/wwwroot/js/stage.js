@@ -240,11 +240,15 @@
         }, { passive: false });
     }
 
+    // A bar stands where the sort's next group starts, with its label: the year, letter, score...
     function drawStrip() {
+        const of = groupOf();
         $(".strip-track").innerHTML = rows
-            .map((r) => {
+            .map((r, i) => {
+                const starts = of && i > 0 && of(r) !== of(rows[i - 1]);
+                const mark = starts ? `<span class="strip-mark" aria-hidden="true"><span>${esc(of(r))}</span></span>` : "";
                 const cover = options.source ? options.source.cover(r) : r.posterPath ? `<img src="${TMDB}/w185${esc(r.posterPath)}" alt="" loading="lazy" draggable="false">` : r.posterUrl ? `<img src="${esc(r.posterUrl)}" alt="" loading="lazy">` : `<span class="strip-name">${esc(r.name)}</span>`;
-                return `<button type="button" role="option" class="strip-item" data-id="${r.id}" tabindex="-1" aria-selected="false" aria-label="${esc(r.name)}${r.releaseYear ? `, ${r.releaseYear}` : ""}" title="${esc(r.name)}"><span class="strip-cover">${cover}${Shelf.coverOpen}</span></button>`;
+                return `<button type="button" role="option" class="strip-item${starts ? " starts-group" : ""}" data-id="${r.id}" tabindex="-1" aria-selected="false" aria-label="${esc(r.name)}${r.releaseYear ? `, ${r.releaseYear}` : ""}" title="${esc(r.name)}">${mark}<span class="strip-cover">${cover}${Shelf.coverOpen}</span></button>`;
             })
             .join("");
     }

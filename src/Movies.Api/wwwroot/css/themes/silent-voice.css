@@ -246,6 +246,11 @@
 }
 
 @media (max-width: 640px) {
+    /* over the picture itself here, not the pale page */
+    [data-theme="silent-voice"] .strip-mark > span {
+        color: #fff;
+        text-shadow: 0 0 3px #1c2b3d, 0 0 8px #1c2b3d;
+    }
     [data-banner="slim"][data-theme="silent-voice"] .stat {
         min-width: 0;
         width: auto;

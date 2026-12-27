@@ -268,6 +268,7 @@ html[data-banner="slim"][data-layout="view"] .toolbar {
     position: relative;
     overflow-x: auto;
     overflow-y: hidden;
+    padding-top: 22px; /* the bars' labels, over an enlarged cover */
     scrollbar-width: none;
     overscroll-behavior-x: contain;
 }
@@ -384,6 +385,43 @@ html[data-banner="slim"][data-layout="view"] .toolbar {
     box-shadow: 0 0 0 3px var(--accent), 0 10px 26px rgba(0, 0, 0, 0.5);
 }
 
+/* the bar where the next year (or letter, score...) starts, in the wider gap before its first cover */
+.strip-item.starts-group {
+    margin-left: var(--mark-room, 16px);
+}
+
+.strip-item.starts-group[aria-selected="true"] {
+    margin-left: calc(var(--mark-room, 16px) + 12px);
+}
+
+.strip-mark {
+    position: absolute;
+    bottom: 0;
+    left: calc(-1 * var(--mark-at, 15px));
+    width: 2px;
+    height: calc(var(--strip-cover) / (var(--cover, 2 / 3)) * 1.2 + 25px); /* past an enlarged cover and its focus ring */
+    border-radius: 1px;
+    background: color-mix(in srgb, var(--ink) 60%, transparent);
+    pointer-events: none;
+}
+
+.strip-item[aria-selected="true"] .strip-mark {
+    left: calc(-1 * var(--mark-at, 15px) - 11px);
+}
+
+.strip-mark > span {
+    position: absolute;
+    top: 0;
+    left: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--ink);
+    text-shadow: 0 0 3px var(--bg), 0 0 8px var(--bg); /* over the picture on a phone */
+}
+
 .strip-item:focus-visible {
     outline: none;
 }
@@ -395,7 +433,7 @@ html[data-banner="slim"][data-layout="view"] .toolbar {
 
 .strip-step {
     position: absolute;
-    top: 50%;
+    top: calc(50% + 11px); /* level with the covers, under the room for the labels */
     z-index: 2;
     display: grid;
     place-items: center;

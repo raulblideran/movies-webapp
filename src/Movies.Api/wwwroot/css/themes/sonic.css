@@ -319,6 +319,16 @@
     margin: 0 8px;
 }
 
+/* the year's bar stands between the ring and the next cover */
+[data-theme="sonic"] .strip-item.starts-group {
+    --mark-room: 18px;
+    --mark-at: 13px;
+}
+
+[data-theme="sonic"] .strip-item.starts-group[aria-selected="true"] {
+    margin-left: 32px;
+}
+
 [data-theme="sonic"] .strip-item::after {
     content: "";
     position: absolute;

@@ -1,6 +1,10 @@
 # What's new on the Watchlog
 
-Changes to [movies.raulblideran.uk](https://movies.raulblideran.uk) from 27 October to 26 December 2026, newest first.
+Changes to [movies.raulblideran.uk](https://movies.raulblideran.uk) from 27 October to 27 December 2026, newest first.
+
+## Sunday 27 December: bars between the years
+
+- **A bar in the Stage's row of covers** marks where the next year starts, with the year at its top. It follows the sort: letters by name, scores by rating, and so on for decades, lengths, prices and formats.
 
 ## Saturday 26 December: new filters, backgrounds and a Shadow theme
 
