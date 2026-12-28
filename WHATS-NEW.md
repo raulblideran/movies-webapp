@@ -2,11 +2,15 @@
 
 Changes to [movies.raulblideran.uk](https://movies.raulblideran.uk) from 27 October to 28 December 2026, newest first.
 
-## Monday 28 December: scan a disc, share a ticket
+## Monday 28 December: offline, scan a disc, share a ticket
 
+- **The installed app works with no signal**: it saves the whole collection to the phone when you open it (about 28 MB the first time), with every cover, your releases, and CeX's last stock and prices.
+- **On a weak signal** it shows the saved copy after 4 seconds instead of waiting.
+- **The account menu says when it was last saved**, with **Update now** for just before you leave. With no connection, the person icon becomes a crossed-out signal.
+- **Offline is for reading**: adding, editing and signing in need a connection.
 - **The top of the page is one line on phones**: the theme is a circle in its colours, and the account links are in a menu behind the person icon.
 - **Scan, on Releases**: point the phone at a disc's barcode in a shop to see if you own it (or used to), what you paid and CeX's last recorded price. Or type the number, or use a photo of it.
-- **It works with no signal** once you've opened Releases on that phone; only CeX's price needs a connection.
+- **It works with no signal** in the installed app, with CeX's last recorded price.
 - **Every release can have its own barcode**, for discs with no CeX link: scan it or type it in the release's form.
 - **A barcode it doesn't know** may be another edition of a film you have, so it offers a search by name.
 - **Share, in the title popup**: the film's ticket as a picture the size of a phone story, in the theme you're using, with the poster, your rating and when you last saw it. Send it from a phone, save it, or copy the film's link. It never shows prices, comments or notes.

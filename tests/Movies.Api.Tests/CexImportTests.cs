@@ -140,6 +140,21 @@ public class CexImportTests(RefusingCexApp app) : IClassFixture<RefusingCexApp>
     }
 
     [Fact]
+    public async Task All_stock_comes_at_once_for_the_offline_copy_without_distances()
+    {
+        await TrackAsync("5000000000016");
+        await ImportAsync(new CexImportPayload(Stores, [new("5000000000016", null, AllStock)]));
+        var all = await app.CreateClient().GetFromJsonAsync<JsonElement>("/api/cex/stock");
+        var item = all.EnumerateArray().Single(i => i.GetProperty("sku").GetString() == "5000000000016");
+        Assert.EndsWith("Z", item.GetProperty("asOf").GetString());
+        var stores = item.GetProperty("stores");
+        var doncaster = stores.EnumerateArray().Single(s => s.GetProperty("storeId").GetInt32() == 1);
+        Assert.Equal(4, doncaster.GetProperty("quantity").GetInt32());
+        Assert.True(doncaster.GetProperty("atLeast").GetBoolean());
+        Assert.False(doncaster.TryGetProperty("distanceMiles", out _));
+    }
+
+    [Fact]
     public async Task The_store_list_comes_from_the_last_import()
     {
         await ImportAsync(new CexImportPayload(Stores, null));

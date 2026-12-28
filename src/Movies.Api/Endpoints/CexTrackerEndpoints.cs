@@ -32,6 +32,11 @@ public static class CexTrackerEndpoints
             return Results.Ok(last.Stores);
         }).RequireRateLimiting("cex");
 
+        // Everything the last import knows about the tracked items' stock, for the installed app's offline copy (sw.js),
+        // which measures the distances itself.
+        app.MapGet("/api/cex/stock", async (CexImportService imported, CancellationToken ct) =>
+            Results.Ok(await imported.AllStockAsync(ct))).RequireRateLimiting("cex");
+
         app.MapGet("/api/cex/{sku}/stores", async (string sku, double lat, double lon, HttpContext http, CexClient cex,
             CexImportService imported, CancellationToken ct) =>
         {

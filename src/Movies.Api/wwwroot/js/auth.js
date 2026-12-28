@@ -37,6 +37,7 @@
     };
 
     let me = { authenticated: false };
+    const ME_WAIT_MS = 8000;
 
     // ---------- API ----------
 
@@ -74,14 +75,21 @@
             err.status = resp.status;
             throw err;
         }
+        // an edit: the copy kept for offline (js/pwa.js) is behind
+        if (method !== "GET" && !/^\/api\/(auth|account|users)\b/.test(url)) window.Offline?.changed();
         return data;
     }
 
+    // offline: who you are couldn't be asked, so the pages are read-only, from what's saved (sw.js)
     async function refreshMe() {
+        let timer;
         try {
-            me = await api("GET", "/api/auth/me");
-        } catch {
-            me = { authenticated: false };
+            const late = new Promise((_, reject) => (timer = setTimeout(reject, ME_WAIT_MS, new Error("No answer"))));
+            me = await Promise.race([api("GET", "/api/auth/me"), late]);
+        } catch (e) {
+            me = { authenticated: false, offline: !e.status || e.status >= 500 };
+        } finally {
+            clearTimeout(timer);
         }
         render();
         return me;
@@ -637,10 +645,42 @@
         button.focus();
     });
 
+    const NO_SIGNAL = `<svg class="person-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 8a12 12 0 0 1 4-2.6M10 4.5A12 12 0 0 1 18 8M5 11.5a7 7 0 0 1 3.5-2M12.5 9.8a7 7 0 0 1 2.5 1.7M10 15.5h.01M3 2l14 16" /></svg>`;
+
+    // "Saved for offline today 14:02. Update now", in the installed app: in the account menu, or the footer signed out
+    function renderOfflineLine() {
+        const html = window.Offline?.line() ?? "";
+        const inMenu = document.querySelector("#accountMenu [data-offline-line]");
+        let inFooter = document.querySelector("#footer [data-offline-line]");
+        if (!inFooter && document.getElementById("footer")) {
+            inFooter = document.createElement("span");
+            inFooter.className = "offline-line";
+            inFooter.dataset.offlineLine = "";
+            document.getElementById("footer").appendChild(inFooter);
+        }
+        for (const [el, text] of [[inMenu, html], [inFooter, me.authenticated || me.offline ? "" : html]]) {
+            if (!el) continue;
+            el.innerHTML = text;
+            el.classList.toggle("hidden", !text);
+        }
+    }
+    document.addEventListener("offline-changed", renderOfflineLine);
+
     function render() {
         const footer = document.getElementById("authArea");
         if (footer) {
-            if (!me.authenticated) {
+            if (me.offline) {
+                const saved = window.Offline?.saved();
+                footer.innerHTML = `
+                    <button type="button" class="account-button" data-account-menu aria-label="Offline" aria-expanded="false" aria-controls="accountMenu">${NO_SIGNAL}</button>
+                    <div class="account-menu" id="accountMenu">
+                    <span><b>Offline</b>${saved ? `, showing what was saved ${esc(saved)}` : ""}</span>
+                    <button type="button" data-retry class="link">Try again</button>
+                    </div>`;
+                const menuButton = footer.querySelector("[data-account-menu]");
+                menuButton.onclick = () => openAccountMenu(menuButton.getAttribute("aria-expanded") !== "true");
+                footer.querySelector("[data-retry]").onclick = () => location.reload();
+            } else if (!me.authenticated) {
                 footer.innerHTML = `<button type="button" data-login class="link sign-in">${PERSON}<span>Sign in</span></button>`;
                 footer.querySelector("[data-login]").onclick = openLogin;
             } else {
@@ -653,6 +693,7 @@
                     ${me.isAdmin ? `<button type="button" data-users class="link">Users</button>` : ""}
                     ${me.canEdit ? `<a href="/watches" class="link">Watches</a>` : ""}
                     ${me.canEdit && document.body.dataset.exportUrl ? `<a href="${document.body.dataset.exportUrl}" class="link">Export CSV</a>` : ""}
+                    <span class="offline-line hidden" data-offline-line></span>
                     <button type="button" data-logout class="link">Sign out</button>
                     </div>`;
                 const menuButton = footer.querySelector("[data-account-menu]");
@@ -662,12 +703,22 @@
                 footer.querySelector("[data-logout]").onclick = signOut;
             }
         }
+        renderOfflineLine();
         // The page's own scripts come after this one and listen for this event. If /api/auth/me answers
         // before the browser has run them all, wait for them, or a page would miss it (and, say, the
         // editor page would sit on "Loading…").
         const announce = () => document.dispatchEvent(new CustomEvent("auth-changed", { detail: me }));
         if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", announce, { once: true });
         else announce();
+    }
+
+    // back in signal: who you are, and what you can edit, again
+    window.addEventListener("online", () => me.offline && refreshMe());
+    document.addEventListener("offline-changed", () => me.offline && !document.querySelector("#accountMenu.is-open") && renderSaved());
+    function renderSaved() {
+        const text = document.querySelector("#accountMenu > span");
+        const saved = window.Offline?.saved();
+        if (text && saved) text.innerHTML = `<b>Offline</b>, showing what was saved ${esc(saved)}`;
     }
 
     window.Auth = {

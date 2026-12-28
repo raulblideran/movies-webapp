@@ -18,6 +18,11 @@ public record CexImportItem(string Sku, JsonElement? Detail, JsonElement? AllSto
 /// <param name="Collection">From cexupdate --collection: the products on the shelf, as CeX's website search lists them.</param>
 public record CexImportPayload(JsonElement? Stores, List<CexImportItem>? Items, List<JsonElement>? Collection = null);
 
+public record CexStoreCount(int StoreId, string StoreName, int Quantity, bool AtLeast);
+
+/// <summary>The stores that had a tracked item at the last import, with no distances: they depend on where you are.</summary>
+public record CexItemStock(string Sku, DateTime AsOf, List<CexStoreCount> Stores);
+
 public record CexImportResult(int Updated, int Stock, int Stores, int Pruned, int Priced = 0);
 
 /// <summary>
@@ -171,6 +176,17 @@ public class CexImportService(MoviesDbContext db)
             .OrderBy(s => s.DistanceMiles)
             .ToList();
         return (stock, AsUtc(row.FetchedAt));
+    }
+
+    /// <summary>The last imported stock of every tracked item that has some imported.</summary>
+    public async Task<List<CexItemStock>> AllStockAsync(CancellationToken ct = default)
+    {
+        var rows = await db.CexSyncedData.AsNoTracking()
+            .Where(d => d.Key.StartsWith("stock:") && d.Latitude == null && db.CexItems.Any(i => i.Sku == d.Sku))
+            .OrderBy(d => d.Key).ToListAsync(ct);
+        return rows.Select(r => new CexItemStock(r.Sku!, AsUtc(r.FetchedAt),
+            (JsonSerializer.Deserialize<List<CexStoreStock>>(r.Json) ?? [])
+                .Select(s => new CexStoreCount(s.StoreId, s.StoreName, s.Quantity, s.AtLeast)).ToList())).ToList();
     }
 
     private static DateTime AsUtc(DateTime d) => DateTime.SpecifyKind(d, DateTimeKind.Utc);

@@ -1,6 +1,6 @@
 // "Do I own this?": scan a disc's barcode on the Releases page and see if it's on the shelf (or was), what it cost and
 // what CeX last sold it for. A scan is matched with the barcode saved on a release, and with its CeX link: CeX's
-// product ids for discs are their barcodes. The release form's Scan button uses it too, to fill that barcode in. Works offline from the page's saved releases; only CeX's price needs a connection.
+// product ids for discs are their barcodes. The release form's Scan button uses it too, to fill that barcode in. Works offline from the page's saved releases; CeX's last price needs a connection, or the installed app's copy (sw.js).
 // The barcode is read here in the browser, by zxing-wasm (js/vendor/zxing, MIT); no picture leaves the phone.
 // Needs auth.js, shelf.js and release-dialogs.js.
 //

@@ -263,8 +263,22 @@ app.MapGet("/people/{id:int}", (HttpContext ctx) => Page(ctx, "person.html"));
 
 // The service worker carries the build stamp, so each deploy installs a new worker with a fresh cache.
 // It must never be cached for long, or browsers would keep running an old one.
+// {{shell}}: every script, style and picture the pages use, for the installed app's offline copy. Scripts and styles
+// carry the same ?v= as in the pages.
+string ShellFiles()
+{
+    var root = app.Environment.WebRootPath;
+    var files = new[] { "css", "js", "img", "icons" }
+        .SelectMany(dir => Directory.EnumerateFiles(Path.Combine(root, dir), "*", SearchOption.AllDirectories))
+        .Where(f => Path.GetExtension(f) is ".css" or ".js" or ".wasm" or ".webp" or ".jpg" or ".png" or ".svg")
+        .Select(f => "/" + Path.GetRelativePath(root, f).Replace('\\', '/'))
+        .Select(f => f.StartsWith("/css/") || f.StartsWith("/js/") ? $"{f}?v={buildStamp}" : f)
+        .Order(StringComparer.Ordinal);
+    return System.Text.Json.JsonSerializer.Serialize(files);
+}
 string RenderServiceWorker() =>
     File.ReadAllText(Path.Combine(app.Environment.WebRootPath, "sw.js"))
+        .Replace("\"{{shell}}\"", ShellFiles())
         .Replace("{{stamp}}", buildStamp)
         .Replace("{{environment}}", app.Environment.EnvironmentName);
 var serviceWorker = new Lazy<string>(RenderServiceWorker);

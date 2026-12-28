@@ -131,6 +131,13 @@
                 </button>`;
             })
             .join("")}</div>`;
+        // offline, only covers are saved
+        root.querySelectorAll(".scene-art > img").forEach((img) => {
+            img.onerror = () => {
+                const r = rowOf(img.closest(".scene"));
+                if (r) img.outerHTML = `<span class="scene-poster">${source.cover(r)}</span>`;
+            };
+        });
     }
 
     // ---------- cover flow ----------

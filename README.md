@@ -131,6 +131,7 @@ If the app is running, these commands `exec` into it; otherwise they run in a th
 | `GET /api/coming-soon` | public, cached 12h; films not out yet from franchises you've started and your most-watched directors (the Watchlist page) |
 | `GET /api/export.csv` | Editor + 2FA; same columns as the old sheet (the Watchlog only) |
 | `GET /api/cex/{sku}` | public; the last recorded CeX prices, with their date (`asOf`) |
+| `GET /api/cex/stock` | public; the last imported stock of every tracked item, without distances (for the offline copy) |
 | `GET /api/tmdb/search?q=&year=&anime=` | Editor + 2FA |
 | `GET /api/tmdb/details?link=` | Editor + 2FA; film/series details from a pasted themoviedb.org link (fills the add/edit form) |
 | `POST /api/auth/login`, `/login/mfa`, `/logout`, `GET /api/auth/me` | |
@@ -167,10 +168,25 @@ src/Movies.Api/
                                 js/datepicker.js (themed date picker), edit.html + js/edit-page.js
                                 (/titles/new, /watchlist/new and /titles/{id}/edit: the form on its own page),
                                 manifest.webmanifest + icons/ + sw.js + js/pwa.js + offline.html (installable
-                                app; the Watchlog, Watchlist, releases, stats and CeX pages work offline once visited)
+                                app, which saves everything to read offline: see "Offline")
 tests/Movies.Api.Tests/         CSV parsing + API/auth integration tests
 docs/watch-diary.md             how titles' old watch summaries became one record per watch
 ```
+
+## Offline
+
+The installed app keeps a copy of the site on the device, about 28 MB: every page but the forms and people, the
+collection, releases, CeX's last stock and prices, and every cover (not the wide artwork behind the Stage). It saves
+it when opened, at most once an hour or after an edit, and with **Update now** in the account menu (in the footer when
+signed out), which says when that was. An ordinary browser tab only keeps what it has opened.
+
+- `sw.js` does the saving. The data, covers and fonts have caches of their own, so a deploy doesn't throw them away,
+  and a new version takes over only once it has all been downloaded.
+- With no connection, or no answer in 4 seconds, the pages show the saved copy. It's for reading: edits, signing in
+  and TMDB need a connection.
+- Distances on the CeX page are measured on the device, from a store or your location. Home isn't kept on it, so
+  offline it's never measured from there.
+- Before a trip: run `cexupdate`, then open the app.
 
 ## Production (movies.raulblideran.uk)
 

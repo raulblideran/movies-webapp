@@ -133,7 +133,7 @@
         }
         Shelf.renderTable(table, {
             rows: list,
-            columns,
+            columns: Auth.me.canEdit ? columns : columns.filter((c) => c.key !== "actions"),
             sort,
             caption: "Watches",
             onSort: (s) => {
@@ -141,7 +141,7 @@
                 sort = s;
                 render();
             },
-            onRow: (r) => edit(r),
+            onRow: (r) => Auth.me.canEdit && edit(r),
         });
         table.querySelector('[data-sort-key="actions"]')?.setAttribute("tabindex", "-1");
         table.querySelectorAll("[data-delete]").forEach((b) => {
@@ -269,19 +269,21 @@
             onSaved: (fresh) => saved(`Added a watch of ${fresh.name} (${fresh.watchCount} in all)`),
         });
 
-    // ---------- start: editors only ----------
+    // ---------- start: editors only (offline, when nobody can be asked who they are, to read) ----------
 
     let started = false;
     document.addEventListener("auth-changed", async (e) => {
         const me = e.detail;
-        $("signedOut").classList.toggle("hidden", !!me.canEdit);
-        $("watchesUi").classList.toggle("hidden", !me.canEdit);
-        if (!me.canEdit) {
+        const shown = me.canEdit || me.offline;
+        $("signedOut").classList.toggle("hidden", !!shown);
+        $("watchesUi").classList.toggle("hidden", !shown);
+        $("addWatch").classList.toggle("hidden", !me.canEdit);
+        if (!shown) {
             $("signedOut").querySelector("[data-login]").onclick = () => (Auth.mustEnrolMfa() ? Auth.openMfaSetup() : Auth.openLogin());
             $("signedOut").querySelector("[data-login]").textContent = Auth.mustEnrolMfa() ? "Set up 2FA to edit" : "Sign in";
             return;
         }
-        if (started) return;
+        if (started) return rows.length && render(); // editing came or went with the connection
         started = true;
         const p = new URLSearchParams(location.search);
         filters.read(p);

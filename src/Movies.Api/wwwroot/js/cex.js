@@ -9,6 +9,7 @@
     const DEFAULT_LOCATION = { storeName: "Doncaster", latitude: 53.52228, longitude: -1.13534 };
     const PREF_KEY = "cexStorePreference";
     const HERE_ID = "here"; // the "store" standing for the device's position
+    const HOME_WAIT_MS = 8000;
     const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
 
     let allStores = [];
@@ -285,9 +286,13 @@
                 const item = queue.shift();
                 let stores;
                 let asOf = null;
+                let lost = false;
                 try {
                     // the server doesn't call CeX, so stock comes from the last NUC sync (X-Cex-As-Of)
-                    const resp = await fetch(`/api/cex/${encodeURIComponent(item.sku)}/stores${from}`);
+                    const resp = await fetch(`/api/cex/${encodeURIComponent(item.sku)}/stores${from}`, useHome ? { signal: AbortSignal.timeout(HOME_WAIT_MS) } : {}).catch((e) => {
+                        lost = true;
+                        throw e;
+                    });
                     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
                     stores = await resp.json();
                     const header = resp.headers.get("X-Cex-As-Of");
@@ -296,6 +301,8 @@
                     stores = null;
                 }
                 if (run !== generation) return;
+                // no signal: only the server knows where home is, so measure what's saved from a store
+                if (lost && useHome) return leaveHome();
                 stock.set(item.id, stores);
                 if (asOf) stockAsOf.set(item.id, asOf);
                 else stockAsOf.delete(item.id);
@@ -305,6 +312,12 @@
         }
         await Promise.all([worker(), worker(), worker(), worker()]);
         if (sortByDistance && run === generation) render();
+    }
+
+    function leaveHome() {
+        home = null; // back when the server answers (setHome)
+        applyChoice(preferredChoice());
+        Auth.showError(`No connection: distances are from ${location_().storeName} instead of home.`);
     }
 
     function stockHtml(item) {

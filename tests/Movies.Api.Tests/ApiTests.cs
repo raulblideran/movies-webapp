@@ -110,6 +110,19 @@ public class ApiTests : IClassFixture<TestApp>
     }
 
     [Fact]
+    public async Task Service_worker_lists_files_that_are_all_there()
+    {
+        var client = _app.CreateClient();
+        var js = await client.GetStringAsync("/sw.js");
+        var list = System.Text.RegularExpressions.Regex.Match(js, @"const SHELL_FILES = (\[.*?\]);").Groups[1].Value;
+        var files = JsonSerializer.Deserialize<List<string>>(list)!;
+        Assert.Contains(files, f => f.StartsWith("/js/vendor/zxing/zxing_reader.wasm?v="));
+        Assert.Contains(files, f => f.StartsWith("/css/themes/shrek.css?v="));
+        Assert.Contains("/img/bg/house.webp", files);
+        foreach (var file in files) Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(file)).StatusCode);
+    }
+
+    [Fact]
     public async Task Wrong_password_is_rejected()
     {
         await _app.CreateUserAsync("wrongpw", "correct-horse-battery", "Editor");

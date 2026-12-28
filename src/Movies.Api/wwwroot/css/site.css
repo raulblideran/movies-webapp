@@ -291,6 +291,11 @@ code,
     display: none;
 }
 
+.offline-line {
+    color: var(--ink-3);
+    font-size: 13px;
+}
+
 /* A phone has it all on one line: the pages, then the theme as its colours alone and the account as an icon, whose
    links open under the bar. The pages scroll sideways if a theme's letters are too wide for them. */
 @media (max-width: 640px) {

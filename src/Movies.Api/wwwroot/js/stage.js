@@ -86,7 +86,14 @@
             leave();
         };
         img.onload = enter;
-        img.onerror = () => box.dataset.key === key && leaving.forEach((el) => el.remove());
+        img.onerror = () => {
+            if (box.dataset.key !== key) return;
+            // offline, only posters are saved
+            if (row.backdropPath && row.posterPath && !img.className) {
+                img.className = "is-poster";
+                img.src = `${TMDB}/w342${row.posterPath}`;
+            } else leaving.forEach((el) => el.remove());
+        };
         img.src = artSrc(row);
     }
 
