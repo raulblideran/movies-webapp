@@ -618,20 +618,45 @@
 
     // ---------- page integration ----------
 
+    // ---------- the account in the top bar ----------
+
+    const PERSON = `<svg class="person-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="6.5" r="3.5" /><path d="M3 17.5c.8-3.6 3.5-5 7-5s6.2 1.4 7 5" /></svg>`;
+
+    function openAccountMenu(open) {
+        const button = document.querySelector("[data-account-menu]");
+        if (!button) return;
+        button.setAttribute("aria-expanded", String(open));
+        document.getElementById("accountMenu").classList.toggle("is-open", open);
+    }
+    // anything pressed closes it, except its own button (capture: the theme button keeps its clicks to itself)
+    document.addEventListener("click", (e) => !e.target.closest?.("[data-account-menu]") && openAccountMenu(false), true);
+    document.addEventListener("keydown", (e) => {
+        const button = document.querySelector("[data-account-menu]");
+        if (e.key !== "Escape" || button?.getAttribute("aria-expanded") !== "true") return;
+        openAccountMenu(false);
+        button.focus();
+    });
+
     function render() {
         const footer = document.getElementById("authArea");
         if (footer) {
             if (!me.authenticated) {
-                footer.innerHTML = `<button type="button" data-login class="link">Sign in</button>`;
+                footer.innerHTML = `<button type="button" data-login class="link sign-in">${PERSON}<span>Sign in</span></button>`;
                 footer.querySelector("[data-login]").onclick = openLogin;
             } else {
+                // in a row on a computer; on a phone, a menu behind the button (css: .account-menu)
                 footer.innerHTML = `
+                    <button type="button" class="account-button" data-account-menu aria-label="Your account" aria-expanded="false" aria-controls="accountMenu">${PERSON}</button>
+                    <div class="account-menu" id="accountMenu">
                     <span>Signed in as <b>${esc(me.userName)}</b></span>
                     <button type="button" data-account class="link">Account</button>
                     ${me.isAdmin ? `<button type="button" data-users class="link">Users</button>` : ""}
                     ${me.canEdit ? `<a href="/watches" class="link">Watches</a>` : ""}
                     ${me.canEdit && document.body.dataset.exportUrl ? `<a href="${document.body.dataset.exportUrl}" class="link">Export CSV</a>` : ""}
-                    <button type="button" data-logout class="link">Sign out</button>`;
+                    <button type="button" data-logout class="link">Sign out</button>
+                    </div>`;
+                const menuButton = footer.querySelector("[data-account-menu]");
+                menuButton.onclick = () => openAccountMenu(menuButton.getAttribute("aria-expanded") !== "true");
                 footer.querySelector("[data-account]").onclick = openAccount;
                 footer.querySelector("[data-users]")?.addEventListener("click", openUsers);
                 footer.querySelector("[data-logout]").onclick = signOut;

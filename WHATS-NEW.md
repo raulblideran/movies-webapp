@@ -4,6 +4,7 @@ Changes to [movies.raulblideran.uk](https://movies.raulblideran.uk) from 27 Octo
 
 ## Monday 28 December: scan a disc, share a ticket
 
+- **The top of the page is one line on phones**: the theme is a circle in its colours, and the account links are in a menu behind the person icon.
 - **Scan, on Releases**: point the phone at a disc's barcode in a shop to see if you own it (or used to), what you paid and CeX's last recorded price. Or type the number, or use a photo of it.
 - **It works with no signal** once you've opened Releases on that phone; only CeX's price needs a connection.
 - **A barcode it doesn't know** may be another edition of a film you have, so it offers a search by name.

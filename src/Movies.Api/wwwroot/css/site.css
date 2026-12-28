@@ -282,22 +282,30 @@ code,
     text-decoration-color: currentColor;
 }
 
-@media (max-width: 640px) {
-    .topbar {
-        padding: 10px 16px;
-        justify-content: center;
-    }
-    .topbar-end {
-        justify-content: center;
-    }
+.account-menu {
+    display: contents;
 }
 
-/* five links on a phone: closer together, and onto a second line if they still don't fit */
-@media (max-width: 480px) {
+.account-button,
+.person-icon {
+    display: none;
+}
+
+/* A phone has it all on one line: the pages, then the theme as its colours alone and the account as an icon, whose
+   links open under the bar. The pages scroll sideways if a theme's letters are too wide for them. */
+@media (max-width: 640px) {
+    .topbar {
+        flex-wrap: nowrap;
+        gap: 6px;
+        padding: 8px 12px;
+    }
     .topbar-nav {
-        flex-wrap: wrap;
-        justify-content: center;
+        flex: 0 1 auto;
+        min-width: 0;
         gap: 2px;
+        overflow-x: auto;
+        white-space: nowrap;
+        scrollbar-width: none;
     }
     .topbar-nav a {
         padding: 6px 8px;
@@ -305,12 +313,90 @@ code,
     .nav-long {
         display: none;
     }
+    .topbar-end {
+        flex: none;
+        flex-wrap: nowrap;
+        gap: 6px;
+    }
+    .topbar .theme-button,
+    .account-button,
+    .account .sign-in {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        border: 1px solid var(--line-strong);
+        border-radius: 50%;
+        background: transparent;
+        color: var(--ink);
+        cursor: pointer;
+    }
+    .theme-button > span:last-child,
+    .sign-in > span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .topbar .swatch {
+        width: 22px;
+        height: 22px;
+    }
+    .person-icon {
+        display: block;
+        width: 18px;
+        height: 18px;
+    }
+    .account-button[aria-expanded="true"] {
+        border-color: var(--accent);
+        color: var(--accent);
+    }
+    .account-menu {
+        position: absolute;
+        top: calc(100% + 4px);
+        right: 12px;
+        z-index: 60;
+        display: none;
+        min-width: 200px;
+        padding: 6px;
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius);
+        background: var(--surface-2);
+        box-shadow: var(--shadow);
+        font-size: 15px;
+    }
+    .account-menu.is-open {
+        display: grid;
+    }
+    .account-menu > * {
+        padding: 10px 12px;
+        text-align: left;
+    }
+    .topbar .account-menu > span {
+        color: var(--ink-3);
+        font-size: 13px;
+    }
+    .topbar .account-menu .link {
+        color: var(--ink);
+        text-decoration: none;
+    }
 }
 
 @media (max-width: 400px) {
+    .topbar {
+        padding: 8px;
+    }
+    .topbar-nav {
+        gap: 0;
+    }
     .topbar-nav a {
-        padding: 6px;
+        padding: 6px 4px;
         font-size: 13px;
+    }
+    .topbar-end {
+        gap: 4px;
     }
 }
 
