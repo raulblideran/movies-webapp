@@ -365,6 +365,10 @@ namespace Movies.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Barcode")
+                        .HasMaxLength(13)
+                        .HasColumnType("TEXT");
+
                     b.Property<DateOnly?>("BoughtOn")
                         .HasColumnType("TEXT");
 

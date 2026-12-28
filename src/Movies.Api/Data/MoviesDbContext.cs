@@ -117,6 +117,7 @@ public class MoviesDbContext(DbContextOptions<MoviesDbContext> options)
             e.Property(r => r.Notes).HasMaxLength(2000);
             e.Property(r => r.CexUrl).HasMaxLength(500);
             e.Property(r => r.CexSku).HasMaxLength(40);
+            e.Property(r => r.Barcode).HasMaxLength(13);
             e.Property(r => r.CexBoxName).HasMaxLength(300);
             e.Property(r => r.ImageUrl).HasMaxLength(500);
             e.Property(r => r.PhotoSource).HasMaxLength(500);

@@ -75,6 +75,12 @@ public class PhysicalRelease : ITimestamped
     public string? CexUrl { get; set; }
     public string? CexSku { get; set; }
 
+    /// <summary>
+    /// The number under the disc's own barcode, when it's been scanned or typed in. CeX's product ids for discs are
+    /// their barcodes, so it's only needed without a CeX link, or when the disc's differs from CeX's.
+    /// </summary>
+    public string? Barcode { get; set; }
+
     // Captured from CeX when the link is saved, refreshed by the daily price snapshot.
     public string? CexBoxName { get; set; }
     public string? ImageUrl { get; set; }

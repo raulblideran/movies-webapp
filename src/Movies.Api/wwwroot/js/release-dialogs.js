@@ -389,7 +389,7 @@
         const edition = form.edition.value === "Standard" ? "" : EDITIONS[form.edition.value];
         const words = [name, FORMATS[form.format.value], edition].filter(Boolean).join(" ");
         const sku = skuOf(form.cexUrl.value);
-        const barcode = sku && /^\d{8,14}$/.test(sku) ? sku : null;
+        const barcode = Scanner.normalise(form.barcode.value) ? form.barcode.value.replace(/[\s-]/g, "") : sku && /^\d{8,14}$/.test(sku) ? sku : null;
         const q = encodeURIComponent;
         return {
             images: `https://www.google.com/search?tbm=isch&q=${q(`${words} cover`)}`,
@@ -578,6 +578,11 @@
                 </div>
                 <div><label class="label" for="rel-cex">CeX link <span class="faint">(for its CeX value: it doesn't have to be where you bought it)</span></label>
                     <input id="rel-cex" name="cexUrl" class="input code" value="${v(r.cexUrl)}" placeholder="https://uk.webuy.com/product-detail?id=…"></div>
+                <div><label class="label" for="rel-barcode">Barcode <span class="faint">(only needed without a CeX link, or if the disc's is different)</span></label>
+                    <div class="barcode-field">
+                        <input id="rel-barcode" name="barcode" class="input code" inputmode="numeric" autocomplete="off" maxlength="20" value="${v(r.barcode)}">
+                        <button type="button" class="btn" data-scan-barcode>Scan</button>
+                    </div></div>
                 <div class="cover-field" data-cover-drop>
                     <span class="label" id="rel-cover-label">Cover</span>
                     <div class="cover-box">
@@ -640,6 +645,19 @@
         const form = d.$("form");
         form.querySelectorAll("[data-date]").forEach(DatePicker.attach);
         const cover = coverField(d, form, r, ctx, picker);
+
+        // ---------- the barcode (js/scanner.js) ----------
+        const showBarcode = () => {
+            const sku = skuOf(form.cexUrl.value);
+            form.barcode.placeholder = Scanner.normalise(sku) ? `From the CeX link: ${sku}` : "The number under the bars";
+        };
+        form.cexUrl.addEventListener("input", showBarcode);
+        showBarcode();
+        d.$("[data-scan-barcode]").onclick = () =>
+            Scanner.read((code) => {
+                form.barcode.value = code;
+                form.barcode.dispatchEvent(new Event("input", { bubbles: true }));
+            });
 
         // ---------- traded in or sold ----------
         const saleBox = d.$("[data-sale]");
@@ -724,6 +742,7 @@
                 : sold && !soldOn ? "When did it go? A date is needed."
                 : sold && soldOn > todayIso() ? "The date it went can't be in the future."
                 : sold && boughtOn && soldOn < boughtOn ? "It can't have gone before you bought it."
+                : form.barcode.value.trim() && !Scanner.normalise(form.barcode.value) ? "That isn't a full barcode: check the digits."
                 : soldFor != null && soldFor < 0 ? "The price you got can't be negative."
                 : null;
             if (problem) {
@@ -738,6 +757,7 @@
                 purchasedFrom: form.purchasedFrom.value,
                 boughtOn,
                 cexUrl: form.cexUrl.value.trim() || null,
+                barcode: form.barcode.value.trim() || null,
                 notes: form.notes.value,
                 coverReprinted: form.coverReprinted.checked,
                 titleIds: picker.get(),

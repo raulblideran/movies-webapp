@@ -2129,12 +2129,14 @@ a.tag-own:focus-visible {
     margin: 12px 0;
 }
 
-.scan-type {
+.scan-type,
+.barcode-field {
     display: flex;
     gap: 8px;
 }
 
-.scan-type .input {
+.scan-type .input,
+.barcode-field .input {
     flex: 1;
     min-width: 0;
 }

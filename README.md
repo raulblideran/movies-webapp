@@ -159,7 +159,7 @@ src/Movies.Api/
                                 js/admin.js (edit controls), js/editor.js (the add/edit form), js/pick.js (Pick for me),
                                 js/title-modal.js (the title popup: trailer, franchise progress, watch history),
                                 js/ticket-image.js (its Share button: the ticket as a picture, drawn in the browser),
-                                js/scanner.js (Releases' Scan: is this barcode on the shelf? read by zxing-wasm in js/vendor/zxing),
+                                js/scanner.js (Releases' Scan: is this barcode on the shelf? and the release form's; read by zxing-wasm in js/vendor/zxing),
                                 js/watch-dialog.js (add/edit/delete one watch), watches.html + js/watches-page.js
                                 (/watches, every watch, for editors), person.html + js/person.js (/people/{id}),
                                 js/coming-soon.js (the Watchlist's Coming soon),

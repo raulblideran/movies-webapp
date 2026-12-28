@@ -1,10 +1,11 @@
 // "Do I own this?": scan a disc's barcode on the Releases page and see if it's on the shelf (or was), what it cost and
-// what CeX last sold it for. CeX's product ids for discs are their barcodes, so a release's CeX link is what a scan is
-// matched with. Works offline from the page's saved releases; only CeX's price needs a connection.
+// what CeX last sold it for. A scan is matched with the barcode saved on a release, and with its CeX link: CeX's
+// product ids for discs are their barcodes. The release form's Scan button uses it too, to fill that barcode in. Works offline from the page's saved releases; only CeX's price needs a connection.
 // The barcode is read here in the browser, by zxing-wasm (js/vendor/zxing, MIT); no picture leaves the phone.
 // Needs auth.js, shelf.js and release-dialogs.js.
 //
 // Scanner.open({ releases, ctx })   ctx: the page's, for ReleaseDialogs (the covers, and opening a release)
+// Scanner.read(onCode)              only the barcode: the dialog closes and onCode gets its digits
 // Scanner.warm()                    fetch the reader ahead, so the first scan works in a shop with no signal
 
 (function () {
@@ -25,6 +26,11 @@
         const sum = [...code.slice(0, 12)].reduce((s, c, i) => s + Number(c) * (i % 2 ? 3 : 1), 0);
         return (10 - (sum % 10)) % 10 === Number(code[12]) ? code : null;
     }
+
+    // As it's written on the disc: without the 0s a shorter one is padded with
+    const written = (code) => code.replace(/^00000(?=\d{8}$)/, "").replace(/^0(?=\d{12}$)/, "");
+    // a release's barcodes: its own, and CeX's
+    const codesOf = (r) => [r.barcode, r.cexSku].map(normalise).filter(Boolean);
 
     // ---------- the reader ----------
 
@@ -52,7 +58,7 @@
 
     // ---------- the dialog ----------
 
-    function open({ releases, ctx }) {
+    function open({ releases, ctx, onCode }) {
         let stream = null, closed = false, run = 0;
         const cameraOff = () => {
             stream?.getTracks().forEach((t) => t.stop());
@@ -62,14 +68,14 @@
             run++; // whatever was still looking gives up
             cameraOff();
         };
-        const d = Auth.dialog("Do I own this?", "", {
+        const d = Auth.dialog(onCode ? "Scan the barcode" : "Do I own this?", "", {
             onClose: () => {
                 closed = true;
                 stop();
             },
         });
         d.root.classList.add("scan-dialog");
-        ReleaseDialogs.photoFallback(d.body, ctx);
+        if (ctx) ReleaseDialogs.photoFallback(d.body, ctx);
 
         // ---------- looking for a barcode ----------
 
@@ -187,11 +193,13 @@
 
         function result(code) {
             stop();
-            const matches = releases.filter((r) => r.cexSku && normalise(r.cexSku) === code).sort((a, b) => isSold(a) - isSold(b));
+            if (onCode) {
+                d.close();
+                return onCode(written(code));
+            }
+            const matches = releases.filter((r) => codesOf(r).includes(code)).sort((a, b) => isSold(a) - isSold(b));
             const owned = matches.filter((r) => !isSold(r));
             const again = `<div class="actions"><button type="button" class="btn btn-primary" data-again>Scan another</button></div>`;
-            // written as on the disc: a US one without the 0 it's padded with
-            const written = code.replace(/^0(?=\d{12}$)/, "");
             if (matches.length) {
                 d.body.innerHTML = `
                     <p class="scan-verdict ${owned.length ? "is-owned" : "is-gone"}" role="status">${owned.length > 1 ? `You own ${owned.length} of these` : owned.length ? "You own this" : "You used to own this"}</p>
@@ -199,16 +207,16 @@
                     <p class="muted" data-cex>Checking CeX's last price…</p>
                     ${again}`;
                 wireRows(d.body);
-                price(matches[0].cexSku);
+                price(matches.find((r) => r.cexSku)?.cexSku);
             } else {
-                const unknown = releases.filter((r) => !isSold(r) && !normalise(r.cexSku));
+                const unknown = releases.filter((r) => !isSold(r) && !codesOf(r).length);
                 d.body.innerHTML = `
                     <p class="scan-verdict" role="status">Not this exact edition</p>
-                    <p class="muted scan-why">Nothing on your shelf has the barcode ${esc(written)}. The same film can have several, so check by name:</p>
+                    <p class="muted scan-why">Nothing on your shelf has the barcode ${esc(written(code))}. The same film can have several, so check by name:</p>
                     <input type="search" class="input" data-name placeholder="Film or release name" aria-label="Film or release name" autocomplete="off">
                     <div class="scan-list" data-names aria-live="polite"></div>
                     ${unknown.length ? `<p class="field-hint">On your shelf with no barcode saved: ${esc(unknown.slice(0, 5).map((r) => r.name).join(", "))}${unknown.length > 5 ? ` and ${unknown.length - 5} more` : ""}.</p>` : ""}
-                    <p class="field-hint"><a class="link" href="https://uk.webuy.com/product-detail?id=${encodeURIComponent(written)}" target="_blank" rel="noopener">Look for it at CeX ↗</a></p>
+                    <p class="field-hint"><a class="link" href="https://uk.webuy.com/product-detail?id=${encodeURIComponent(written(code))}" target="_blank" rel="noopener">Look for it at CeX ↗</a></p>
                     ${again}`;
                 const list = d.$("[data-names]");
                 d.$("[data-name]").oninput = (e) => {
@@ -226,6 +234,7 @@
 
         async function price(sku) {
             const el = d.$("[data-cex]");
+            if (!sku) return el.remove(); // no CeX link
             let text;
             try {
                 const resp = await fetch(`/api/cex/${encodeURIComponent(sku)}`);
@@ -242,5 +251,5 @@
         scan();
     }
 
-    window.Scanner = { open, normalise, warm: () => loadReader().catch(() => {}) };
+    window.Scanner = { open, read: (onCode) => open({ onCode }), normalise, warm: () => loadReader().catch(() => {}) };
 })();

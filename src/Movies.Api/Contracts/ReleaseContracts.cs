@@ -39,12 +39,14 @@ public record ReleaseDto(
     // the cover is a reprint rather than the original print
     bool CoverReprinted,
     // CeX's picture: our trimmed copy once it's stored, CeX's own link until then, null when CeX has none
-    string? PhotoUrl)
+    string? PhotoUrl,
+    // the disc's own barcode, when it's been saved (PhysicalRelease.Barcode)
+    string? Barcode)
 {
     public static ReleaseDto From(PhysicalRelease r) => new(
         r.Id, r.Name, r.Format, r.Edition, r.PricePaid, r.PurchasedFrom, r.Notes, r.CexUrl, r.CexSku, r.CexBoxName, r.ImageUrl,
         r.TitleLinks.Select(l => l.TitleId).Order().ToList(), r.CreatedAt, r.UpdatedAt,
-        r.BoughtOn, r.SoldVia, r.SoldOn, r.SoldFor, r.Payout, CoverUrlOf(r), r.CoverReprinted, PhotoUrlOf(r));
+        r.BoughtOn, r.SoldVia, r.SoldOn, r.SoldFor, r.Payout, CoverUrlOf(r), r.CoverReprinted, PhotoUrlOf(r), r.Barcode);
 
     public static string? CoverUrlOf(PhysicalRelease r) =>
         r.CoverUpdatedAt is { } t ? $"/api/releases/{r.Id}/cover?v={t.Ticks}" : null;
@@ -71,7 +73,8 @@ public record ReleaseUpsertRequest(
     DateOnly? SoldOn = null,
     decimal? SoldFor = null,
     TradeInPayout? Payout = null,
-    bool CoverReprinted = false)
+    bool CoverReprinted = false,
+    string? Barcode = null)
 {
     public Dictionary<string, string[]> Validate()
     {
@@ -87,6 +90,9 @@ public record ReleaseUpsertRequest(
         if (Notes?.Length > 2000) Add(nameof(Notes), "Notes are too long.");
         if (!string.IsNullOrWhiteSpace(CexUrl) && CexItemsService.ExtractSku(CexUrl) is null)
             Add(nameof(CexUrl), "That doesn't look like a CeX product link (expected …webuy.com/product-detail?id=…).");
+
+        if (!string.IsNullOrWhiteSpace(Barcode) && Movies.Api.Barcode.Clean(Barcode) is null)
+            Add(nameof(Barcode), "That isn't a full barcode: check the digits (8, 12 or 13 of them).");
 
         // a day's slack, as for watches: a browser elsewhere can be a day ahead of the UK
         var latest = UkTime.Today().AddDays(1);

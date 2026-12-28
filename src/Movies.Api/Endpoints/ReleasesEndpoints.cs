@@ -169,6 +169,7 @@ public static class ReleasesEndpoints
         r.Notes = string.IsNullOrWhiteSpace(req.Notes) ? null : req.Notes.Trim();
         r.BoughtOn = req.BoughtOn;
         r.CoverReprinted = req.CoverReprinted;
+        r.Barcode = Barcode.Clean(req.Barcode);
 
         // Unticking "Traded in or sold" (no channel) clears the rest; cash or voucher is only a CeX thing.
         r.SoldVia = req.SoldVia;
