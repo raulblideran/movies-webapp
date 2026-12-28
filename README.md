@@ -145,6 +145,7 @@ If the app is running, these commands `exec` into it; otherwise they run in a th
 Containerfile, dev.sh           dev environment
 src/Movies.Api/
   Program.cs                    DI, Identity, policies, rate limits
+  LinkPreview.cs                the og: tags chat apps read, filled into {{meta}} on the Watchlog and Watchlist pages
   Cli.cs                        import / create-user commands
   Data/                         AppUser (an Identity user with a home address for the CeX tracker),
                                 Title (on the Watchlog or the Watchlist) and its watches (WatchSummary works out
@@ -157,6 +158,7 @@ src/Movies.Api/
                                 with js/lists.js saying where each list lives; js/auth.js (sign-in, 2FA, users),
                                 js/admin.js (edit controls), js/editor.js (the add/edit form), js/pick.js (Pick for me),
                                 js/title-modal.js (the title popup: trailer, franchise progress, watch history),
+                                js/ticket-image.js (its Share button: the ticket as a picture, drawn in the browser),
                                 js/watch-dialog.js (add/edit/delete one watch), watches.html + js/watches-page.js
                                 (/watches, every watch, for editors), person.html + js/person.js (/people/{id}),
                                 js/coming-soon.js (the Watchlist's Coming soon),

@@ -1,6 +1,12 @@
 # What's new on the Watchlog
 
-Changes to [movies.raulblideran.uk](https://movies.raulblideran.uk) from 27 October to 27 December 2026, newest first.
+Changes to [movies.raulblideran.uk](https://movies.raulblideran.uk) from 27 October to 28 December 2026, newest first.
+
+## Monday 28 December: share a ticket
+
+- **Share, in the title popup**: the film's ticket as a picture the size of a phone story, in the theme you're using, with the poster, your rating and when you last saw it. Send it from a phone, save it, or copy the film's link. It never shows prices, comments or notes.
+- **An 11 is a golden ticket.**
+- **Links to a film show a preview** in chat apps: its name, your rating and its artwork.
 
 ## Sunday 27 December: bars between the years
 

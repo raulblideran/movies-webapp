@@ -1,5 +1,5 @@
 // The title popup (the "ticket"), shared by the collection page and the releases page, which opens
-// it from a release's title list instead of leaving for the collection. Needs shelf.js; adds its
+// it from a release's title list instead of leaving for the collection. Needs shelf.js and ticket-image.js; adds its
 // own markup to the page the first time it's opened.
 //
 // TitleModal.configure({...}), by the page; all optional:
@@ -481,7 +481,10 @@
                         <h2 class="modal-title${titleSize}" id="modalTitle">${esc(row.name)}${row.releaseYear ? ` <span class="modal-year">${row.releaseYear}</span>` : ""}</h2>
                         ${creditsHtml(row)}
                         ${originHtml(row)}
-                        ${row.trailerKey ? `<button type="button" class="btn btn-small modal-trailer" data-trailer><span aria-hidden="true">▶</span> Watch the trailer</button>` : ""}
+                        <div class="modal-extras">
+                            ${row.trailerKey ? `<button type="button" class="btn btn-small modal-trailer" data-trailer><span aria-hidden="true">▶</span> Watch the trailer</button>` : ""}
+                            <button type="button" class="btn btn-small" data-share-ticket>Share</button>
+                        </div>
                     </div>
                 </header>
                 <div class="ticket-actions"><div id="modalAdminBar"></div></div>
@@ -502,6 +505,7 @@
         updateNav();
         wireWatches(row);
         scroll.querySelector("[data-trailer]")?.addEventListener("click", () => openTrailer(row));
+        scroll.querySelector("[data-share-ticket]").addEventListener("click", () => TicketImage.open(row));
         config.onOpened?.(row);
         if (config.showRelease)
             scroll.querySelectorAll("[data-release-link]").forEach((a) => {

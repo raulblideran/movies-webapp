@@ -232,14 +232,20 @@ string RenderPage(string file) =>
         .Replace("{{version}}", buildVersion)
         .Replace("{{stamp}}", buildStamp);
 var renderedPages = new System.Collections.Concurrent.ConcurrentDictionary<string, string>();
+string Rendered(string file) => app.Environment.IsDevelopment() ? RenderPage(file) : renderedPages.GetOrAdd(file, RenderPage);
 IResult Page(HttpContext ctx, string file)
 {
     ctx.Response.Headers.CacheControl = "no-cache";
-    var html = app.Environment.IsDevelopment() ? RenderPage(file) : renderedPages.GetOrAdd(file, RenderPage);
-    return Results.Content(html, "text/html; charset=utf-8");
+    return Results.Content(Rendered(file), "text/html; charset=utf-8");
 }
-app.MapGet("/", (HttpContext ctx) => Page(ctx, "index.html"));
-app.MapGet("/index.html", (HttpContext ctx) => Page(ctx, "index.html"));
+// The two pages a title's link opens: their link preview is filled in after the cached render, as it's the link's own.
+async Task<IResult> TitlesPage(HttpContext ctx, MoviesDbContext db, string file)
+{
+    ctx.Response.Headers.CacheControl = "no-cache";
+    return Results.Content(Rendered(file).Replace(LinkPreview.Placeholder, await LinkPreview.TagsAsync(ctx, db)), "text/html; charset=utf-8");
+}
+app.MapGet("/", (HttpContext ctx, MoviesDbContext db) => TitlesPage(ctx, db, "index.html"));
+app.MapGet("/index.html", (HttpContext ctx, MoviesDbContext db) => TitlesPage(ctx, db, "index.html"));
 app.MapGet("/cex", (HttpContext ctx) => Page(ctx, "cex.html"));
 app.MapGet("/cex.html", (HttpContext ctx) => Page(ctx, "cex.html"));
 app.MapGet("/releases", (HttpContext ctx) => Page(ctx, "releases.html"));
@@ -248,8 +254,8 @@ app.MapGet("/stats", (HttpContext ctx) => Page(ctx, "stats.html"));
 app.MapGet("/stats.html", (HttpContext ctx) => Page(ctx, "stats.html"));
 app.MapGet("/titles/new", (HttpContext ctx) => Page(ctx, "edit.html"));
 app.MapGet("/titles/{id:int}/edit", (HttpContext ctx) => Page(ctx, "edit.html"));
-app.MapGet("/watchlist", (HttpContext ctx) => Page(ctx, "watchlist.html"));
-app.MapGet("/watchlist.html", (HttpContext ctx) => Page(ctx, "watchlist.html"));
+app.MapGet("/watchlist", (HttpContext ctx, MoviesDbContext db) => TitlesPage(ctx, db, "watchlist.html"));
+app.MapGet("/watchlist.html", (HttpContext ctx, MoviesDbContext db) => TitlesPage(ctx, db, "watchlist.html"));
 app.MapGet("/watchlist/new", (HttpContext ctx) => Page(ctx, "edit.html"));
 app.MapGet("/watches", (HttpContext ctx) => Page(ctx, "watches.html"));
 app.MapGet("/watches.html", (HttpContext ctx) => Page(ctx, "watches.html"));
