@@ -2,8 +2,11 @@
 
 Changes to [movies.raulblideran.uk](https://movies.raulblideran.uk) from 27 October to 28 December 2026, newest first.
 
-## Monday 28 December: share a ticket
+## Monday 28 December: scan a disc, share a ticket
 
+- **Scan, on Releases**: point the phone at a disc's barcode in a shop to see if you own it (or used to), what you paid and CeX's last recorded price. Or type the number, or use a photo of it.
+- **It works with no signal** once you've opened Releases on that phone; only CeX's price needs a connection.
+- **A barcode it doesn't know** may be another edition of a film you have, so it offers a search by name.
 - **Share, in the title popup**: the film's ticket as a picture the size of a phone story, in the theme you're using, with the poster, your rating and when you last saw it. Send it from a phone, save it, or copy the film's link. It never shows prices, comments or notes.
 - **An 11 is a golden ticket.**
 - **Links to a film show a preview** in chat apps: its name, your rating and its artwork.

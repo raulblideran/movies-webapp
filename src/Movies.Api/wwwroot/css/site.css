@@ -1993,6 +1993,148 @@ a.tag-own:focus-visible {
     margin-top: 14px;
 }
 
+/* "Do I own this?" (js/scanner.js): the camera, then what the barcode is */
+.scan-button svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+}
+
+/* on a phone, just the picture: the sort menu needs the room */
+@media (max-width: 640px) {
+    .toolbar .scan-button {
+        flex: none;
+        width: 44px;
+        padding: 0;
+    }
+    .scan-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+}
+
+.scan-view {
+    position: relative;
+    overflow: hidden;
+    height: min(300px, calc(100vh - 330px));
+    height: min(300px, calc(100dvh - 330px));
+    border-radius: var(--radius);
+    background: #000;
+}
+
+.scan-view video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.scan-line {
+    position: absolute;
+    inset: 50% 12% auto;
+    height: 2px;
+    background: var(--accent);
+}
+
+.scan-status {
+    margin: 12px 0;
+}
+
+.scan-type {
+    display: flex;
+    gap: 8px;
+}
+
+.scan-type .input {
+    flex: 1;
+    min-width: 0;
+}
+
+.scan-photo {
+    margin-top: 10px;
+    cursor: pointer;
+}
+
+.scan-photo:focus-within {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.scan-verdict {
+    margin-bottom: 10px;
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    font-size: 26px;
+    line-height: 1.15;
+}
+
+.scan-verdict.is-owned {
+    color: var(--ok);
+}
+
+.scan-verdict.is-gone {
+    color: var(--warn);
+}
+
+.scan-list {
+    display: grid;
+    gap: 4px;
+    margin: 12px 0;
+}
+
+.scan-list:empty {
+    margin: 0;
+}
+
+.scan-why {
+    margin-bottom: 12px;
+}
+
+.scan-release {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    width: 100%;
+    padding: 8px;
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.scan-release:hover {
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.scan-art {
+    flex: none;
+    width: 64px;
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+}
+
+.scan-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.scan-text {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.scan-dialog .actions {
+    margin-top: 16px;
+}
+
 /* the ticket as a picture (js/ticket-image.js): the picture, with what to do with it beside it */
 .share-dialog .panel {
     width: fit-content;

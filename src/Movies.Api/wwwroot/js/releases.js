@@ -266,6 +266,10 @@
     const openEditor = (r, presetTitleIds = []) => ReleaseDialogs.edit(r, presetTitleIds, ctx);
     ReleaseDialogs.photoFallback(document.getElementById("releasesGrid"), ctx);
 
+    // "Do I own this?" (js/scanner.js), once the shelf is loaded
+    const scanButton = document.getElementById("scanButton");
+    scanButton.onclick = () => Scanner.open({ releases, ctx });
+
     // ---------- the other views (js/stage.js, js/views.js): how a release is drawn in them ----------
 
     const PRICES = [[3, "Under £3"], [6, "£3–£6"], [11, "£6–£11"], [21, "£11–£21"], [Infinity, "£21 and up"]];
@@ -443,6 +447,9 @@
         } finally {
             overlay.classList.add("hidden");
         }
+        scanButton.disabled = false;
+        // on a phone, have the barcode reader ready before you're in a shop with no signal
+        if (matchMedia("(pointer: coarse)").matches) setTimeout(Scanner.warm, 3000);
         const p = new URLSearchParams(location.search);
         const id = Number(p.get("release"));
         if (id) {

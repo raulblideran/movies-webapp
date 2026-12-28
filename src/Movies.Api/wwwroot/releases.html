@@ -88,6 +88,10 @@
                         </svg>
                         <input type="search" class="input" id="releaseSearch" placeholder="Search releases, titles, notes…" />
                     </label>
+                    <button type="button" class="btn scan-button" id="scanButton" title="Scan a disc's barcode to see if you own it" disabled>
+                        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 6V3h3M15 3h3v3M18 14v3h-3M5 17H2v-3M6 7v6M9 7v6M11.5 7v6M14 7v6" /></svg>
+                        <span class="scan-label">Scan</span>
+                    </button>
                     <span class="result-count" id="releaseCount" aria-live="polite"></span>
                     <label class="release-sort"><span class="sr-only">Sort</span>
                         <select class="input" id="releaseSort" data-release-sort>
@@ -141,6 +145,7 @@
         <script src="js/datepicker.js"></script>
         <script src="js/editor.js"></script>
         <script src="js/filters.js"></script>
+        <script src="js/scanner.js"></script>
         <script src="js/releases.js"></script>
     </body>
 </html>
